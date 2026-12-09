@@ -1,0 +1,203 @@
+# HABEMUS PAPAM: Después de León XIV
+
+Simulador estratégico, diplomático y pastoral del Pontificado. PWA jugable 100 % sin conexión.
+
+**Estado: juego completo** — los tres actos y el epílogo, de la Sede Vacante al juicio de la historia.
+
+## Puesta en marcha
+
+```bash
+npm install
+npm run dev        # desarrollo en http://localhost:5173
+npm run build      # typecheck estricto + build de producción con Service Worker
+npm run preview    # sirve dist/ (aquí se prueba el modo avión y la instalación PWA)
+npm test           # tests del motor (contenido, estado inicial, guardado, import/export)
+npm run icons      # regenera los iconos PNG desde public/favicon.svg
+npm run build:online  # genera dist-online/ para la versión alojada (sin Service Worker)
+```
+
+El Service Worker solo se genera en `build`; el modo sin conexión se prueba con `preview`.
+Para publicar bajo un subdirectorio: `BASE_PATH=/mi-ruta/ npm run build`.
+
+## Estructura
+
+```
+src/
+  engine/              Motor: sin React y sin textos narrativos
+    types/             Modelo de datos (PlayerProfile, WorldState, SaveGame…)
+    state/             Fundación de una partida nueva
+    save/              IndexedDB, ranuras, validación, exportar/importar .json
+    rules/             Reglas puras: creación del cardenal, afinidades, discurso
+    narrative/         Indicadores diegéticos (número → juicio en palabras)
+  data/                Contenido: cardenales, regiones, Curia, glosario, textos
+  store/               Estado global (Zustand + persistencia asíncrona en IndexedDB)
+  ui/
+    components/        Botón, diálogo, término de glosario, ranura, fumata…
+    screens/           Pantalla de título y Antecámara
+    hooks/
+tests/                 Vitest + fake-indexeddb
+scripts/               Generación de iconos
+```
+
+Regla de arquitectura: `engine/` nunca importa de `data/` ni de `ui/`. El contenido
+entra al motor como parámetro (`GameContent`), y los componentes leen textos de `data/`.
+
+## Guardado
+
+- Tres ranuras en IndexedDB (`habemus-papam-saves`), una partida por clave.
+- `useGameStore.getState().autosave()` es el punto único de autoguardado: el motor de
+  turnos lo llamará al cerrar cada turno.
+- Exportar descarga `habemus-papam_ranura-N_AAAA-MM-DD.json`. Importar valida el archivo
+  campo a campo antes de escribir nada.
+- `schemaVersion` en cada partida (hoy 7). `engine/save/migrations.ts` lleva las partidas
+  antiguas al modelo actual al leerlas o importarlas; cada cambio de modelo añade un paso.
+
+## Glosario
+
+En cualquier texto de `data/`, `[[id|texto visible]]` o `[[id]]` crea un término
+interactivo (cursor, toque o teclado). Las entradas viven en `src/data/glossary.ts`.
+
+## Nota sobre el contenido
+
+Los 18 cardenales y los titulares de la Curia son personajes de ficción.
+
+## Fase 1: cómo se juega
+
+1. **Informe de la Sede Vacante** → 2. **Creación del cardenal** (identidad, trayectoria,
+talentos, lenguas) → 3. **Congregaciones Generales** (discurso en tres pasajes, lengua y
+duración) → 4. **Vísperas del Cónclave** (reacción de bloques y cardenales).
+
+Todo el contenido es editable sin tocar el motor: trayectorias y edades en
+`src/data/creation.ts`, pasajes del discurso y sus efectos en `src/data/speech.ts`.
+
+## Fase 2: el Cónclave
+
+Cada jornada: **escrutinio** (depositas tu papeleta) → **fumata** → **noche en Santa Marta**
+(dos conversaciones: escuchar, pedir el voto, recomendar a otro, ofrecer un pacto, o rezar)
+→ **madrugada** (cada líder reconsidera a quién votar).
+
+- Hacen falta 89 de 133 votos. Desde el escrutinio 8 solo cuentan los dos más votados; en
+  el 11 el Colegio cierra filas, así que todo cónclave termina.
+- Los pactos atan votos y dejan `pactumDebt` para el Acto II. Superar 65 de ambición
+  percibida hunde tu candidatura.
+- Si gana otro cardenal, «Asumir el espíritu del elegido» continúa la partida en su piel.
+- Reglas numéricas en `src/data/rules.ts`; nombres pontificios, lemas, residencias y
+  bendiciones en `src/data/accession.ts`.
+- Las votaciones usan un generador con semilla (`rngSeed`): cada partida es reproducible.
+
+## Fase 3A: el Escritorio Pontificio
+
+Catorce semanas de seis bloques de tiempo. Cada firma, nombramiento, oración o descanso
+gasta un bloque; al cerrar la semana vencen los dosieres sin respuesta, la Curia deja su
+huella en las métricas, los acreedores del Cónclave reclaman y el cuerpo pasa factura.
+
+- **Dosieres**: 20 en `src/data/dossiers.ts`, cada uno con opciones, plazo y coste de
+  ignorarlo. Añadir uno es añadir un objeto a esa lista.
+- **Curia**: confirmar, relevar (el nuevo titular necesita rodaje) o dejar en provisional
+  (pierde lealtad cada semana). Reglas en `src/data/desk.ts`.
+- **Deudas**: las promesas de cargo se cumplen confirmando o nombrando al acreedor; el
+  resto se honran o se rompen con una firma.
+
+## Fase 3B: mundo, audiencias, encíclica y crisis
+
+Todo el contenido está en `src/data/worldDesk.ts`.
+
+- **Mapa regional**: un gesto por región y semana (carta, legado o seminarios), cuya fuerza
+  depende de un talento del Papa.
+- **Audiencias privadas**: un visitante por semana, con dos actitudes posibles, y la opción
+  de llamar a un cardenal (mejora el trato y, si es prefecto, su lealtad).
+- **Primera encíclica**: tema → borrador (6 sesiones) → quién la redacta → alcance →
+  promulgación. El efecto del tema se multiplica por el talento y por el alcance elegido.
+- **Gran crisis** (semanas 5 a 10): tres vías (diplomática, pública, canónica), una jugada
+  por semana. La vía que alcance el umbral decide el desenlace; si ninguna madura, ruptura.
+  Para añadir otra crisis basta otro `CrisisDef`.
+
+## Acto III, parte 1: el pontificado por trimestres
+
+Reglas en `src/engine/rules/pontificate.ts`; contenido en `src/data/pontificate.ts`.
+
+- **Asunto del trimestre**: se genera a partir de lo que peor va (una región o una métrica)
+  aplicando una de las plantillas de `matters`. Para añadir asuntos, añade plantillas.
+- **Envejecimiento**: la salud tiene un techo que baja con cada año, hay achaques cuya
+  probabilidad crece con la edad, y con poca salud o mucha edad se pierden bloques.
+- **Curia Regente**: con cuatro bloques o menos, una Curia desleal gobierna en nombre del
+  Papa; una leal lo sostiene. La fragilidad, a cambio, da autoridad espiritual.
+- **Viajes apostólicos**: tres bloques y salud; a la vuelta, tres preguntas de prensa.
+- **Consistorios**: uno al año, hasta cuatro capelos de una lista de 22 candidatos.
+
+## Acto III, parte 2: sínodos, renuncia y epílogo
+
+Reglas en `src/engine/rules/assembly.ts` y `epilogue.ts`; contenido en `src/data/legacy.ts`.
+
+- **Sínodos**: cuatro pasos comunes (consulta, documento, asamblea, clausura), uno por
+  trimestre. Cada decisión suma o resta audacia; el fruto del tema se multiplica por ella y
+  la audacia tiene su propio coste. Añadir un tema es añadir un `AssemblyDef`.
+- **Concilio Ecuménico**: los mismos pasos a doble coste y con salud; uno por pontificado.
+  Si se clausura con la comunión por debajo del umbral, divide en vez de renovar.
+- **Renuncia**: disponible con paz interior suficiente.
+- **Epílogo**: el cónclave siguiente pondera a los líderes heredados (que envejecen) y a los
+  cardenales creados; la crónica se compone de líneas elegidas por el estado final; la causa
+  de canonización depende de una coherencia moral que el jugador nunca ve.
+
+## Identidad visual
+
+- `src/ui/art/Scene.tsx`: una ilustración vectorial por escena, enmarcada en un arco. Van
+  dentro del código, así que funcionan sin conexión. Cada pantalla elige la suya con la
+  propiedad `escena` de `GameScreen`.
+- `src/ui/theme.ts`: color de cada bloque y tintas de las ilustraciones.
+- `Medallion` identifica a cada cardenal por sus iniciales y el color de su bloque;
+  `MetricList` muestra el estado de la Iglesia con icono y juicio en palabras.
+
+## Cardenales: retrato, escudo y ficha
+
+- `src/data/heraldry.ts`: para cada cardenal, iglesia en Roma, lema en latín, trayectoria, rasgos del retrato y blasón. `dossierOf(id)` devuelve la ficha escrita o, para los cardenales creados en consistorio, una estable derivada de su id.
+- `src/ui/art/Portrait.tsx` y `src/ui/art/CoatOfArms.tsx`: dibujos vectoriales paramétricos (capelo de quince borlas por lado, cruz y blasón).
+- `Medallion` muestra el retrato; con `ficha` abre `CardinalSheet`, cuyo estado vive en `src/ui/sheet.ts` y no se guarda.
+- Todos los cardenales, rostros y escudos son de ficción.
+
+## Escudo pontificio
+
+- `engine/types/heraldry.ts`: vocabulario heráldico (`ArmsSpec`, `PapalArms`) y `isLegibleArms`.
+- El escudo se compone en la Sala de las Lágrimas (`ArmsDesigner`) y viaja en `AccessionChoices.escudo`; se guarda en `player.escudo`. Si el jugador asume a otro cardenal, parte del blasón de ese cardenal.
+- `CoatOfArms` con `papal` dibuja las llaves cruzadas y la tiara o la mitra.
+- Guardado v8: las partidas anteriores migran con `escudo: null` y siguen sin escudo.
+
+## Signos del primer saludo y mapa
+
+- `content.accession.signos`, `sinSignos` y `timbres`: muceta, estola y zapatos rojos, y lo que dice del Papa la tiara o la mitra de su escudo. Se eligen en la Sala de las Lágrimas y se guardan en `player.signos` (guardado v9).
+- `src/ui/art/WorldMap.tsx`: mapa de las siete regiones (geometría real de Natural Earth, generada con `node scripts/generate-map.mjs` en `worldPaths.ts`), coloreado por lo que más preocupa en cada una. Lo usan el informe inicial, «El mundo desde Roma» (Acto II) y los viajes apostólicos (Acto III).
+
+## Hacienda
+
+- `engine/types/economy.ts`, `engine/rules/economy.ts`, `data/economy.ts`: presupuesto (cuatro partidas en tres niveles), cartera de inversiones e inmuebles.
+- `ledgerFor` calcula las cuentas del periodo; `settleEconomy` las cierra dentro de `closeWeek` y `closeQuarter`. Las reservas son la métrica `finanzasObolo` expresada en millones (`millonesPorPunto`).
+- `EconomyModule` es la pestaña «Hacienda» de los Actos II y III. Guardado v10.
+
+## Prensa y despachos
+
+- `engine/types/info.ts`, `engine/rules/info.ts`, `data/info.ts`: `buildEdition` compone L'Osservatore Romano al cerrar cada periodo (titulares, editorial, notas y `silencios`, lo que el diario calla). `dispatchFor` da el despacho de una nunciatura; el presupuesto de nunciaturas fija cuántos se descifran y leer uno refuerza lo que se haga en esa región.
+- `OsservatoreModule` (pestaña Breviario) y `DispatchModule` (pestañas Mundo y Viajes). Guardado v11.
+
+## Gobierno de las personas
+
+- `engine/types/governance.ts`, `engine/rules/governance.ts`, `data/governance.ts`: reuniones con prefectos (diagnóstico, propuesta sesgada y tres respuestas), cardenales díscolos (corrección privada, amonestación pública o tolerar) y la fraternidad rebelde (monición, visita, comisariado, diálogo y excomunión; cisma si Roma calla).
+- Nueva métrica `claridadDoctrinal`. `settleGovernance` se ejecuta en cada cierre, antes del diario, que recoge sus sucesos. `GovernanceModule` va en las pestañas Audiencias (Acto II) y Curia (Acto III). Guardado v12.
+
+## Campañas de prueba
+
+`tests/campaign.test.ts` juega doce partidas completas (cuatro estrategias por tres semillas) con todas las capas a la vez, comprueba que nada se sale de rango ni rompe el guardado y deja un informe de equilibrio en `/tmp/habemus/campaign.txt`, junto con dos partidas de muestra para probar la interfaz.
+
+## Casa Pontificia
+
+- `engine/types/household.ts`, `engine/rules/household.ts`, `data/household.ts`: dinero personal del Papa y donaciones privadas, papamóvil y dispositivo de seguridad (con riesgo de atentado), revisión médica, confesiones, ejercicios espirituales y asesores laicos.
+- Los asesores contratados muestran, en dosieres y asuntos, hacia dónde moverá cada opción los indicadores que entienden (`AdvisorForecast`).
+- `HouseholdModule` va en la pestaña Breviario de los Actos II y III. La seguridad y los asesores son líneas del libro de cuentas. Guardado v14.
+
+## Menú de desarrollo
+
+Diez toques seguidos (en seis segundos) sobre el icono del breviario abren la «Sacristía secreta» (`CheatMenu`): modo dios, trucos sueltos y ajuste manual de indicadores. Los trucos están en `engine/rules/cheats.ts`; el modo dios se recuerda en `localStorage` (`store/devStore.ts`) y se aplica tras cada `commit`.
+
+## Jugar sin servidor y subir a GitHub
+
+- **Un solo archivo**: `npm run build:offline` deja `dist-offline/index.html` con todo dentro (código, estilos, tipografías e imágenes). Se abre con doble clic, sin servidor ni conexión; las partidas se guardan en el navegador con el que se abra.
+- **GitHub**: sube el contenido de esta carpeta a un repositorio (`git init && git add . && git commit -m "Habemus Papam" && git branch -M main && git remote add origin <url> && git push -u origin main`). El flujo `.github/workflows/pages.yml` lo publica en GitHub Pages si activas Pages con origen «GitHub Actions».
