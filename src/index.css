@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background: #120e0a;
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-sacro font-lectura text-papal antialiased;
+    min-height: 100dvh;
+    /* Penumbra de madera y piedra, con una luz alta que cae sobre el título. */
+    background-image:
+      radial-gradient(ellipse 90% 55% at 50% -10%, rgba(197, 160, 89, 0.16), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 50% 110%, rgba(122, 28, 36, 0.18), transparent 70%),
+      linear-gradient(180deg, #14110f 0%, #120e0a 55%, #1e1916 100%);
+    background-attachment: fixed;
+  }
+
+  :focus-visible {
+    outline: 2px solid #c5a059;
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: rgba(197, 160, 89, 0.35);
+  }
+}
+
+@layer components {
+  /* Hoja de pergamino para documentos y dosieres. */
+  .documento {
+    @apply rounded-sm bg-pergamino text-tinta shadow-documento;
+    background-image:
+      radial-gradient(ellipse at 20% 0%, rgba(255, 255, 255, 0.55), transparent 55%),
+      radial-gradient(ellipse at 100% 100%, rgba(122, 90, 40, 0.14), transparent 60%);
+  }
+
+  .filete {
+    @apply h-px w-full;
+    background: linear-gradient(90deg, transparent, rgba(197, 160, 89, 0.7), transparent);
+  }
+}
