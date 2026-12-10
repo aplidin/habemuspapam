@@ -31,6 +31,7 @@ import {
   FRATERNITY_STEPS,
   GOVERNANCE_EVENTS,
   MISCONDUCTS,
+  CALL_RESULTS,
   PORTFOLIOS,
   REFORMS,
   PRESS_EDITORIALS,
@@ -154,6 +155,30 @@ function inspectPlayer(v: Inspector, value: unknown, path: string): void {
       v.oneOf(pair[1], `${path}.escudo.esmaltes[1]`, TINCTURES);
     }
   }
+}
+
+function inspectPhone(v: Inspector, value: unknown, path: string): void {
+  if (value === null) return;
+  const phone = v.object(value, path);
+  if (!phone) return;
+  const trato = v.object(phone.trato, `${path}.trato`);
+  if (trato) for (const [id, n] of Object.entries(trato)) v.number(n, `${path}.trato.${id}`, 0, 100);
+  v.bool(phone.llamado, `${path}.llamado`);
+  v.nullableText(phone.entrante, `${path}.entrante`);
+  v.nullableText(phone.ultimoEntrante, `${path}.ultimoEntrante`);
+  v.array(phone.compromisos, `${path}.compromisos`)?.forEach((item, i) => {
+    const c = v.object(item, `${path}.compromisos[${i}]`);
+    if (!c) return;
+    v.text(c.pais, `${path}.compromisos[${i}].pais`);
+    v.number(c.vence, `${path}.compromisos[${i}].vence`, 0, 100000);
+  });
+  v.array(phone.registro, `${path}.registro`)?.forEach((item, i) => {
+    const r = v.object(item, `${path}.registro[${i}]`);
+    if (!r) return;
+    v.text(r.pais, `${path}.registro[${i}].pais`);
+    v.number(r.turno, `${path}.registro[${i}].turno`, 0, 100000);
+    v.oneOf(r.resultado, `${path}.registro[${i}].resultado`, CALL_RESULTS);
+  });
 }
 
 function inspectHousehold(v: Inspector, value: unknown, path: string): void {
@@ -652,6 +677,7 @@ function inspectSave(v: Inspector, value: unknown, path: string): void {
   inspectInfo(v, state.info, `${path}.state.info`);
   inspectGovernance(v, state.gobierno, `${path}.state.gobierno`);
   inspectHousehold(v, state.casa, `${path}.state.casa`);
+  inspectPhone(v, state.telefono, `${path}.state.telefono`);
   v.number(state.rngSeed, `${path}.state.rngSeed`, 0, 0xffffffff, true);
   v.array(state.chronicle, `${path}.state.chronicle`)?.forEach((entry, i) => {
     const ePath = `${path}.state.chronicle[${i}]`;

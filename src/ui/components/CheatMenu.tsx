@@ -14,6 +14,7 @@ import {
   refillTime,
   rejuvenate,
   resetLimits,
+  ringPhone,
   setMetric,
   summonWayward,
   wakeFraternity,
@@ -43,13 +44,14 @@ const TRICKS: Record<Trick, (state: GameState) => GameState> = {
   joven: rejuvenate,
   discolo: summonWayward,
   fraternidad: (state) => wakeFraternity(state, content),
+  telefono: (state) => ringPhone(state, content),
 };
 
 const GROUPS: { id: keyof typeof t.grupos; trucos: Trick[] }[] = [
   { id: 'favor', trucos: ['indicadores', 'salud', 'curia', 'colegio', 'mundo', 'lios'] },
   { id: 'hacienda', trucos: ['tesoro', 'bolsa', 'limites', 'despachos'] },
   { id: 'tiempo', trucos: ['tiempo', 'joven'] },
-  { id: 'provocar', trucos: ['discolo', 'fraternidad'] },
+  { id: 'provocar', trucos: ['discolo', 'fraternidad', 'telefono'] },
 ];
 
 /** Menú de desarrollo oculto: se abre con diez toques en el letrero del escritorio. */

@@ -18,6 +18,7 @@ import { acceptElection as resolveAccession, assumeElected, beginPontificate as 
 import { advanceAssembly, convokeAssembly } from '@engine/rules/assembly';
 import { seatPlayer } from '@engine/rules/character';
 import { godMode } from '@engine/rules/cheats';
+import { answerCall, placeCall } from '@engine/rules/phone';
 import { useDev } from './devStore';
 import { actOnFraternity, answerMeeting, conveneMeeting, correctCardinal } from '@engine/rules/governance';
 import {
@@ -30,7 +31,7 @@ import {
   toggleAdvisor,
 } from '@engine/rules/household';
 import { openDispatch } from '@engine/rules/info';
-import type { Advisor, Confession, GuardLevel, Popemobile, Reform } from '@engine/types';
+import type { Advisor, Confession, GuardLevel, PhoneStance, Popemobile, Reform } from '@engine/types';
 import type { Correction, FraternityStep, MeetingAnswer } from '@engine/types';
 import {
   borrow,
@@ -141,6 +142,8 @@ interface GameStore {
   setBudget: (line: BudgetLine, level: BudgetLevel) => Promise<void>;
   choosePortfolio: (portfolio: Portfolio) => Promise<void>;
   switchReform: (reform: Reform) => Promise<void>;
+  callLeader: (pais: string, stance: PhoneStance) => Promise<void>;
+  pickUpPhone: (stance: PhoneStance) => Promise<void>;
   takeCredit: () => Promise<void>;
   repayCredit: () => Promise<void>;
   healPensions: () => Promise<void>;
@@ -326,6 +329,8 @@ export const useGameStore = create<GameStore>()(
         setBudget: (line, level) => get().commit((state) => setBudgetLine(state, line, level, content)),
         choosePortfolio: (portfolio) => get().commit((state) => setPortfolio(state, portfolio, content)),
         switchReform: (reform) => get().commit((state) => toggleReform(state, reform, content)),
+        callLeader: (pais, stance) => get().commit((state) => placeCall(state, pais, stance, content)),
+        pickUpPhone: (stance) => get().commit((state) => answerCall(state, stance, content)),
         takeCredit: () => get().commit((state) => borrow(state, content)),
         repayCredit: () => get().commit((state) => repay(state, content)),
         healPensions: () => get().commit((state) => fundPensions(state, content)),

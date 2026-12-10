@@ -12,11 +12,14 @@ export function DeskScene({
   className = '',
   escudo = null,
   nombre = '',
+  suena = false,
 }: {
   className?: string;
   escudo?: PapalArms | null;
   /** Nombre del pontífice, grabado en el letrero de la mesa. */
   nombre?: string;
+  /** El teléfono blanco está sonando. */
+  suena?: boolean;
 }) {
   return (
     <svg viewBox="0 0 390 480" className={className} aria-hidden="true" focusable="false">
@@ -115,13 +118,26 @@ export function DeskScene({
 
       {/* Letrero con el nombre del pontífice */}
       <g>
-        <path d="M252 284 L258 266 H336 L342 284 Z" fill="#8A6A2C" />
-        <rect x="255" y="266" width="84" height="15" rx="1" fill="#C5A059" stroke="#E9D19A" strokeWidth="0.8" />
-        <rect x="250" y="281" width="94" height="4" rx="1" fill="#3A2414" />
-        <text x="297" y="276.5" textAnchor="middle" fontFamily="Cinzel, Georgia, serif" fontSize="7.5" fontWeight="700" fill="#2B190E" textLength={nombre.length > 14 ? 78 : undefined} lengthAdjust="spacingAndGlyphs">
+        <path d="M150 284 L156 266 H234 L240 284 Z" fill="#8A6A2C" />
+        <rect x="153" y="266" width="84" height="15" rx="1" fill="#C5A059" stroke="#E9D19A" strokeWidth="0.8" />
+        <rect x="148" y="281" width="94" height="4" rx="1" fill="#3A2414" />
+        <text x="195" y="276.5" textAnchor="middle" fontFamily="Cinzel, Georgia, serif" fontSize="7.5" fontWeight="700" fill="#2B190E" textLength={nombre.length > 14 ? 78 : undefined} lengthAdjust="spacingAndGlyphs">
           {nombre}
         </text>
       </g>
+
+      {/* Teléfono blanco */}
+      <g className={suena ? 'ds-suena' : undefined} style={{ transformOrigin: '312px 280px' }}>
+        <ellipse cx="312" cy="293" rx="42" ry="5" fill="#000" fillOpacity="0.35" />
+        <path d="M278 292 L284 270 H340 L346 292 Z" fill="#F4F1EA" stroke="#CFC8B8" strokeWidth="1" />
+        <circle cx="312" cy="281" r="8.5" fill="#FBF9F5" stroke="#CFC8B8" strokeWidth="1" />
+        <circle cx="312" cy="281" r="3" fill="#C5A059" />
+        {[0, 60, 120, 180, 240, 300].map((deg) => (
+          <circle key={deg} cx={312 + 6 * Math.cos((deg * Math.PI) / 180)} cy={281 + 6 * Math.sin((deg * Math.PI) / 180)} r="1" fill="#B9B2A2" />
+        ))}
+        <path d="M272 268 Q272 258 284 258 H340 Q352 258 352 268 V272 Q352 275 348 275 H338 Q334 275 334 271 Q334 267 328 267 H296 Q290 267 290 271 Q290 275 286 275 H276 Q272 275 272 272 Z" fill="#FFFFFF" stroke="#CFC8B8" strokeWidth="1" />
+        <path d="M346 290 q10 6 4 14 q-6 8 6 12" fill="none" stroke="#E9E4D8" strokeWidth="1.6" strokeLinecap="round" />
+              </g>
 
       {/* Escudo del Papa, gofrado en oro sobre el vade */}
       {escudo && (

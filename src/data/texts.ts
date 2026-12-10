@@ -1082,6 +1082,7 @@ export const devTexts = {
     joven: 'Rejuvenecer diez años al Papa',
     discolo: 'Hacer que un cardenal rompa filas',
     fraternidad: 'Abrir el expediente de la fraternidad',
+    telefono: 'Hacer sonar el teléfono blanco',
   },
   cerrarPeriodo: { semana: 'Cerrar la semana ahora', trimestre: 'Cerrar el trimestre ahora' },
   conclave: {
@@ -1167,6 +1168,7 @@ export const sceneTexts = {
     diario: 'Diario',
     crucifijo: 'Oración',
     puerta: 'Curia',
+    telefono: 'Teléfono',
   },
   ordenador: {
     titulo: 'Ordenador del Papa',
@@ -1191,6 +1193,7 @@ export const sceneTexts = {
     colegio: 'Curia y Colegio cardenalicio',
     diario: 'L’Osservatore Romano',
     oracion: 'Oración y breviario',
+    telefono: 'Teléfono blanco',
   },
   tarjeta: { banco: 'IOR', lema: 'Istituto per le Opere di Religione', titular: 'Santo Padre', aria: 'Tarjeta del IOR a nombre del Santo Padre' },
 } as const;
@@ -1268,5 +1271,42 @@ export const bankTexts = {
       hacer: 'Pagar {coste}',
       bloqueos: { HECHO: 'El fondo ya está saneado.', SIN_TIEMPO: 'No te queda tiempo para tramitarlo.', SIN_FONDOS: 'Las reservas no dan para este pago.' },
     },
+  },
+} as const;
+
+export const phoneTexts = {
+  intro: 'La línea directa con los jefes de Estado. Aquí no se informa ni se predica: se negocia con quien manda.',
+  nota: 'Puedes hacer una llamada por periodo y te cuesta un bloque de tiempo. Si llaman ellos, descolgar no te cuesta nada; no descolgar, sí.',
+  sonido: { activar: 'Activar el timbre', silenciar: 'Silenciar el timbre' },
+  entrante: 'Llamada entrante',
+  entranteAviso: 'Si cierras el periodo sin descolgar, se tomará como un desaire.',
+  agenda: 'Frentes abiertos',
+  sinFrentes: 'Ningún gobierno le da hoy un problema grave a la Iglesia. El teléfono descansa.',
+  llamar: 'Llamar',
+  colgar: 'Colgar sin llamar',
+  decir: 'Decir esto',
+  trato: 'Trato',
+  tratos: { hostil: 'hostil', frio: 'frío', correcto: 'correcto', cordial: 'cordial' },
+  libertad: 'Libertad religiosa en la región',
+  informado: 'Has leído el despacho del nuncio: negocias sabiendo más.',
+  bloqueos: { YA_LLAMASTE: 'Ya has hecho tu llamada de este periodo.', SIN_TIEMPO: 'No te queda tiempo para una llamada.' },
+  posturas: {
+    FIRMEZA: { titulo: 'Firmeza', nota: 'Dices lo que la Iglesia piensa, sin adornos. Ganas credibilidad y claridad; el trato se enfría y un gobierno hostil puede cobrárselo a los fieles.' },
+    NEGOCIAR: { titulo: 'Negociar', nota: 'Pides algo concreto a cambio de discreción. Si sale, mejora la libertad religiosa y queda un compromiso por cumplir; tu credibilidad paga el silencio.' },
+    GESTO: { titulo: 'Un gesto', nota: 'Ni cedes ni chocas: ofreces mediación o ayuda. Poco efecto hoy, mejor trato para la próxima llamada.' },
+  },
+  probabilidad: { alta: 'Probabilidad de acuerdo: alta', media: 'Probabilidad de acuerdo: media', baja: 'Probabilidad de acuerdo: baja' },
+  compromisos: 'Compromisos pendientes',
+  compromiso: { semana: '{pais}: debe cumplir antes de la semana {n}.', trimestre: '{pais}: debe cumplir antes del trimestre {n}.' },
+  registro: 'Últimas llamadas',
+  resultados: {
+    FIRME: '{nombre} encaja el reproche. El trato se enfría, pero te respeta.',
+    FIRME_REPRESALIA: '{nombre} cuelga molesto. Los fieles de allí lo notarán.',
+    ACUERDO: 'Acuerdo con {nombre}: cede en lo que pedías y tú guardas silencio. Falta ver si cumple.',
+    SIN_ACUERDO: '{nombre} no cede, y alguien ha contado que lo intentaste.',
+    GESTO: '{nombre} agradece el gesto. No cambia casi nada hoy, pero volverá a coger el teléfono.',
+    IGNORADA: 'No descolgaste a {nombre}. Lo ha tomado como un desaire.',
+    CUMPLE: '{nombre} ha cumplido lo pactado.',
+    INCUMPLE: '{nombre} ha incumplido lo pactado.',
   },
 } as const;

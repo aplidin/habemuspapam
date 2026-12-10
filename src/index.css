@@ -44,3 +44,14 @@
     background: linear-gradient(90deg, transparent, rgba(197, 160, 89, 0.7), transparent);
   }
 }
+
+/* El teléfono blanco tiembla cuando suena. */
+@keyframes ds-suena {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  5%, 15%, 25%, 35% { transform: rotate(-2.2deg) translateY(-1px); }
+  10%, 20%, 30%, 40% { transform: rotate(2.2deg) translateY(-1px); }
+}
+.ds-suena { animation: ds-suena 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .ds-suena { animation: none; }
+}

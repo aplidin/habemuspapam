@@ -16,7 +16,8 @@ import { WorldMap, regionReadings } from '@ui/art/WorldMap';
 import { fill, plural } from '@ui/format';
 import { useBusy } from '@ui/hooks/useBusy';
 
-function CrisisPanel({ state }: { state: GameState }) {
+/** La gran crisis internacional. Se atiende desde el teléfono blanco. */
+export function CrisisPanel({ state }: { state: GameState }) {
   const moveInCrisis = useGameStore((s) => s.moveInCrisis);
   const [choice, setChoice] = useState<string | null>(null);
   const [busy, run] = useBusy();
@@ -132,7 +133,7 @@ function CrisisPanel({ state }: { state: GameState }) {
   );
 }
 
-/** Mapa regional y, cuando estalla, la gran crisis internacional. */
+/** Mapa regional. */
 export function WorldModule({ state }: { state: GameState }) {
   const attendToRegion = useGameStore((s) => s.attendToRegion);
   const [openRegion, setOpenRegion] = useState<RegionId | null>(null);
@@ -147,8 +148,6 @@ export function WorldModule({ state }: { state: GameState }) {
 
   return (
     <div className="space-y-4">
-      <CrisisPanel state={state} />
-
       <Dossier title={worldTexts.mapa} index={1}>
         <p className="text-sm leading-relaxed text-tinta/80">{worldTexts.mapaNota}</p>
         <p className="mt-1 text-sm italic text-tinta/70">{worldTexts.mapaLeyenda}</p>

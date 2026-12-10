@@ -671,6 +671,7 @@ export interface GameContent {
   info: InfoRules;
   governance: GovernanceRules;
   household: HouseholdRules;
+  phone: PhoneRules;
   chronicle: ChronicleTemplates;
 }
 
@@ -861,6 +862,42 @@ export interface DonationDef {
   /** `true` si nadie sabrá quién lo pagó. */
   anonima: boolean;
   efecto: Effect;
+}
+
+export interface PhoneCountryDef {
+  id: string;
+  region: RegionId;
+  /** Trato inicial con su mandatario, de 0 a 100. */
+  trato: number;
+}
+
+export interface PhoneRules {
+  paises: PhoneCountryDef[];
+  /** Libertad religiosa por debajo de la cual el país entra en la agenda. */
+  umbralDificultad: number;
+  /** Trato por debajo del cual el país entra en la agenda aunque la región aguante. */
+  umbralTrato: number;
+  /** Libertad religiosa por debajo de la cual el mandatario puede llamar. */
+  umbralGrave: number;
+  probEntrante: { semana: number; trimestre: number };
+  /** Trato que se gana solo por descolgar cuando llaman. */
+  bonoDescolgar: number;
+  firmeza: { efecto: Effect; trato: number; umbralRepresalia: number; represalia: number; respeto: number };
+  negociar: {
+    base: number;
+    porTrato: number;
+    porSecretario: number;
+    informado: number;
+    exito: { efecto: Effect; trato: number; libertad: number };
+    fracaso: { efecto: Effect; trato: number };
+    /** Periodos hasta que vence lo pactado. */
+    plazo: { semana: number; trimestre: number };
+    cumple: { base: number; porTrato: number; trato: number; libertad: number };
+    incumple: { efecto: Effect; trato: number; libertad: number };
+  };
+  gesto: { efecto: Effect; trato: number; libertad: number };
+  ignorada: { efecto: Effect; trato: number; libertad: number };
+  registro: number;
 }
 
 export interface HouseholdRules {

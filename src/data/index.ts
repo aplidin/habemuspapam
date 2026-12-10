@@ -7,6 +7,7 @@ import { dossiers } from './dossiers';
 import { economy } from './economy';
 import { governance } from './governance';
 import { household } from './household';
+import { phone } from './phone';
 import { info } from './info';
 import { assemblies, epilogue } from './legacy';
 import { candidates, matters, pontificate, press } from './pontificate';
@@ -43,6 +44,7 @@ export const content: GameContent = {
   info,
   governance,
   household,
+  phone,
   chronicle,
 };
 
@@ -50,3 +52,4 @@ export { glossary } from './glossary';
 export * from './labels';
 export * from './heraldry';
 export * from './texts';
+export * from './phone';

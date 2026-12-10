@@ -3,16 +3,18 @@ import { ChevronLeft, Coins, CreditCard, Mail, ShieldCheck, Wifi } from 'lucide-
 import { createPortal } from 'react-dom';
 import { content, sceneTexts as t } from '@data/index';
 import { pendingMail } from '@engine/rules/inbox';
+import { phoneOf } from '@engine/rules/phone';
 import type { GameState } from '@engine/types';
 import { DeskScene } from '@ui/art/DeskScene';
 import { HolySeeEmblem } from '@ui/art/HolySeeEmblem';
 import { fill } from '@ui/format';
 import { useOverlay } from '@ui/hooks/useOverlay';
+import { useRing } from '@ui/hooks/useRing';
 import { EconomyModule, TowerMark } from '@ui/screens/desk/EconomyModule';
 import { HouseholdModule } from '@ui/screens/desk/HouseholdModule';
 import { MailClient } from './MailClient';
 
-export type PlaceId = 'ordenador' | 'cartas' | 'cuaderno' | 'mapa' | 'silla' | 'diario' | 'crucifijo' | 'puerta';
+export type PlaceId = 'ordenador' | 'cartas' | 'cuaderno' | 'mapa' | 'silla' | 'diario' | 'crucifijo' | 'puerta' | 'telefono';
 
 export interface DeskPlace {
   /** Título de la capa que se abre al tocar el objeto. */
@@ -32,9 +34,10 @@ interface PapalDeskProps {
 }
 
 /** Posición de cada objeto sobre la escena, en porcentaje. */
-const SPOTS: Record<PlaceId, { left: number; top: number; width: number; height: number }> = {
+const SPOTS: Record<PlaceId, { left: number; top: number; width: number; height: number; arriba?: boolean }> = {
   crucifijo: { left: 40, top: 1.5, width: 20, height: 21.5 },
   puerta: { left: 3, top: 6, width: 19.5, height: 24 },
+  telefono: { left: 68, top: 44.5, width: 26, height: 17, arriba: true },
   mapa: { left: 63, top: 9.5, width: 34, height: 18.5 },
   silla: { left: 36.5, top: 23.5, width: 27, height: 30 },
   ordenador: { left: 5, top: 30, width: 37, height: 36 },
@@ -42,7 +45,7 @@ const SPOTS: Record<PlaceId, { left: number; top: number; width: number; height:
   cartas: { left: 6, top: 66, width: 31, height: 15.5 },
   cuaderno: { left: 27, top: 82, width: 47, height: 17.5 },
 };
-const ORDER: PlaceId[] = ['ordenador', 'cartas', 'cuaderno', 'diario', 'silla', 'puerta', 'mapa', 'crucifijo'];
+const ORDER: PlaceId[] = ['ordenador', 'cartas', 'cuaderno', 'diario', 'silla', 'telefono', 'puerta', 'mapa', 'crucifijo'];
 
 /** Capa a pantalla completa en la que se trabaja con un objeto del despacho. */
 function PlaceSheet({ titulo, claro = false, onClose, children }: { titulo: string; claro?: boolean; onClose: () => void; children: ReactNode }) {
@@ -180,6 +183,8 @@ function Computer({ state, asunto, onClose }: { state: GameState; asunto?: React
  */
 export function PapalDesk({ state, lugares, asunto, onLetrero }: PapalDeskProps) {
   const nombre = state.player?.nombrePontificio ?? state.player?.nombreSecular ?? '';
+  const ringing = phoneOf(state, content).entrante !== null;
+  useRing(ringing ? `${state.world.act}:${state.world.turn}` : null);
   const [open, setOpen] = useState<PlaceId | null>(null);
   const counts: Record<PlaceId, number> = {
     ordenador: pendingMail(state, content),
@@ -190,13 +195,14 @@ export function PapalDesk({ state, lugares, asunto, onLetrero }: PapalDeskProps)
     diario: lugares.diario.pendientes ?? 0,
     crucifijo: lugares.crucifijo.pendientes ?? 0,
     puerta: lugares.puerta.pendientes ?? 0,
+    telefono: (lugares.telefono.pendientes ?? 0) + (ringing ? 1 : 0),
   };
 
   return (
     <section aria-label={t.escena}>
       <p className="mb-2 text-center text-sm italic text-papal/70">{t.ayuda}</p>
       <div className="relative mx-auto w-full max-w-[34rem] overflow-hidden rounded-sm border border-oro/40 shadow-2xl">
-        <DeskScene className="block h-auto w-full" escudo={state.player?.escudo ?? null} nombre={nombre} />
+        <DeskScene className="block h-auto w-full" escudo={state.player?.escudo ?? null} nombre={nombre} suena={ringing} />
         {ORDER.map((id) => {
           const spot = SPOTS[id];
           const n = counts[id];
@@ -206,13 +212,13 @@ export function PapalDesk({ state, lugares, asunto, onLetrero }: PapalDeskProps)
               type="button"
               onClick={() => setOpen(id)}
               style={{ left: `${spot.left}%`, top: `${spot.top}%`, width: `${spot.width}%`, height: `${spot.height}%` }}
-              className="group absolute flex min-h-[44px] min-w-[44px] items-end justify-center rounded-md outline-none ring-oro transition hover:bg-oro/10 focus-visible:ring-2 active:bg-oro/20"
+              className={`group absolute flex min-h-[44px] min-w-[44px] ${spot.arriba ? 'items-start' : 'items-end'} justify-center rounded-md outline-none ring-oro transition hover:bg-oro/10 focus-visible:ring-2 active:bg-oro/20`}
             >
-              <span className="mb-1 rounded-sm bg-sacro/85 px-1.5 py-0.5 font-titulo text-[0.7rem] font-semibold text-papal group-hover:bg-oro group-hover:text-sacro">
+              <span className="my-1 rounded-sm bg-sacro/85 px-1.5 py-0.5 font-titulo text-[0.7rem] font-semibold text-papal group-hover:bg-oro group-hover:text-sacro">
                 {t.lugares[id]}
               </span>
               {n > 0 && (
-                <span className="absolute right-0.5 top-0.5 min-w-[1.4rem] rounded-full border border-papal/70 bg-purpura px-1.5 py-0.5 text-center font-cifra text-xs font-bold text-white">
+                <span className={`absolute right-0.5 ${spot.arriba ? 'bottom-0.5' : 'top-0.5'} min-w-[1.4rem] rounded-full border border-papal/70 bg-purpura px-1.5 py-0.5 text-center font-cifra text-xs font-bold text-white`}>
                   {n}
                   <span className="sr-only"> {n === 1 ? t.pendiente : fill(t.pendientes, { n }).replace(`${n} `, '')}</span>
                 </span>
@@ -225,7 +231,7 @@ export function PapalDesk({ state, lugares, asunto, onLetrero }: PapalDeskProps)
           type="button"
           aria-label={nombre}
           onClick={onLetrero}
-          style={{ left: '63%', top: '52.5%', width: '26%', height: '9.2%' }}
+          style={{ left: '37%', top: '53.5%', width: '26%', height: '9.2%' }}
           className="absolute min-h-[44px] rounded-md outline-none ring-oro focus-visible:ring-2"
         />
       </div>

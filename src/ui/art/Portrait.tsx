@@ -28,10 +28,12 @@ interface PortraitProps {
   /** Color del fondo: el del bloque del cardenal. */
   fondo: string;
   className?: string;
+  /** Retrato de un laico: traje y corbata en lugar de esclavina y solideo. */
+  laico?: boolean;
 }
 
-/** Retrato dibujado de un cardenal: rostro, solideo y esclavina escarlata. */
-export function Portrait({ spec, fondo, className = '' }: PortraitProps) {
+/** Retrato dibujado: un cardenal con solideo y esclavina o, si es laico, un mandatario de traje. */
+export function Portrait({ spec, fondo, className = '', laico = false }: PortraitProps) {
   const clip = useId();
   const [skin, shade] = SKIN[spec.piel];
   const hair = HAIR[spec.color];
@@ -52,13 +54,26 @@ export function Portrait({ spec, fondo, className = '' }: PortraitProps) {
         <rect width="64" height="64" fill={fondo} />
         <circle cx="32" cy="26" r="26" fill="#FFFFFF" opacity="0.1" />
 
-        {/* Esclavina, cuello y alzacuellos */}
-        <path d="M4 66C5 51 18 46.5 32 46.5S59 51 60 66Z" fill={SCARLET} />
-        <path d="M32 46.5v20" stroke={SCARLET_DARK} strokeWidth="1" />
-        <path d="M27 38h10v9.5a5 5 0 0 1-10 0Z" fill={shade} />
-        <path d="M26.5 46.2q5.5 3.4 11 0v3.2q-5.5 3-11 0Z" fill="#FBF9F5" />
-        <path d="M24 50.5 32 60l8-9.5" fill="none" stroke="#C5A059" strokeWidth="0.9" />
-        <path d="M32 58.5v5M30.2 60.3h3.6" stroke="#C5A059" strokeWidth="1.3" />
+        {laico ? (
+          <>
+            {/* Traje, camisa y corbata */}
+            <path d="M4 66C5 51 18 46.5 32 46.5S59 51 60 66Z" fill="#232A36" />
+            <path d="M27 38h10v9.5a5 5 0 0 1-10 0Z" fill={shade} />
+            <path d="M25.5 46.5 32 55l6.5-8.5V66h-13Z" fill="#F4F1EA" />
+            <path d="M30.6 50.5h2.8l1.2 11-2.6 3-2.6-3Z" fill="#7A1C24" />
+            <path d="M25.5 46.5 21 52l8 6ZM38.5 46.5 43 52l-8 6Z" fill="#2E3644" />
+          </>
+        ) : (
+          <>
+            {/* Esclavina, cuello y alzacuellos */}
+            <path d="M4 66C5 51 18 46.5 32 46.5S59 51 60 66Z" fill={SCARLET} />
+            <path d="M32 46.5v20" stroke={SCARLET_DARK} strokeWidth="1" />
+            <path d="M27 38h10v9.5a5 5 0 0 1-10 0Z" fill={shade} />
+            <path d="M26.5 46.2q5.5 3.4 11 0v3.2q-5.5 3-11 0Z" fill="#FBF9F5" />
+            <path d="M24 50.5 32 60l8-9.5" fill="none" stroke="#C5A059" strokeWidth="0.9" />
+            <path d="M32 58.5v5M30.2 60.3h3.6" stroke="#C5A059" strokeWidth="1.3" />
+          </>
+        )}
 
         {/* Cabeza */}
         <ellipse cx={32 - rx} cy="28.5" rx="1.8" ry="2.8" fill={shade} />
@@ -99,10 +114,12 @@ export function Portrait({ spec, fondo, className = '' }: PortraitProps) {
         )}
 
         {/* Solideo */}
-        <path
-          d={`M${32 - rx * 0.74} 17.4Q32 7.6 ${32 + rx * 0.74} 17.4Q32 14.4 ${32 - rx * 0.74} 17.4Z`}
-          fill={SCARLET}
-        />
+        {!laico && (
+          <path
+            d={`M${32 - rx * 0.74} 17.4Q32 7.6 ${32 + rx * 0.74} 17.4Q32 14.4 ${32 - rx * 0.74} 17.4Z`}
+            fill={SCARLET}
+          />
+        )}
 
         {/* Rasgos */}
         <path

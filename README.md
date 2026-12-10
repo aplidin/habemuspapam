@@ -215,6 +215,7 @@ El escritorio de los cien días y el pontificado ya no usan pestañas: `src/ui/a
 - **Mapa**: el mundo, los despachos y los viajes. **Silla**: audiencias, prefectos, correcciones y asesores.
 - **Diario**: L'Osservatore Romano. **Crucifijo**: oración, breviario, confesión, ejercicios y revisión médica.
 - **Puerta**: la Curia romana y, en el pontificado, el Colegio cardenalicio.
+- **Teléfono blanco**: la línea con los jefes de Estado y, en los cien días, la crisis internacional.
 - **Letrero con el nombre del Papa**: diez toques seguidos abren el menú de desarrollo.
 - **Chimenea de la Sixtina** (pantallas de escrutinio y fumata negra): diez toques abren dos trucos para salir elegido.
 
@@ -226,3 +227,12 @@ La aplicación «Hacienda» del ordenador es la banca en línea del IOR (`src/ui
 - **Línea de crédito** (`borrow`, `repay`): tramos con intereses en el libro.
 - **Fondo de pensiones** (`fundPensions`): pago único que reduce el gasto para siempre.
 - **Historial** de los últimos doce cierres para las gráficas. Versión del guardado: 15.
+
+## El teléfono blanco
+
+Diplomacia directa con el poder civil (`src/engine/rules/phone.ts`, cifras y fichas en `src/data/phone.ts`, pantalla en `src/ui/screens/desk/PhoneModule.tsx`). Los países son reales; los mandatarios y los episodios son inventados.
+
+- **Llamar**: una llamada por periodo, un bloque de tiempo. Tres posturas: firmeza, negociar (con probabilidad según el trato, el Secretario de Estado y si se leyó el despacho del nuncio) y gesto.
+- **Compromisos**: un acuerdo vence a las pocas semanas y el mandatario cumple o incumple.
+- **Llamadas entrantes**: solo cuando la libertad religiosa de una región es grave. El teléfono tiembla y suena (`src/ui/hooks/useRing.ts`, sonido generado, silenciable); no descolgar antes del cierre se paga.
+- Versión del guardado: 16.

@@ -123,6 +123,10 @@ const STEPS: Record<number, (save: Bag) => void> = {
     if (typeof eco.pensionesSaneadas !== 'boolean') eco.pensionesSaneadas = false;
     if (!Array.isArray(eco.historial)) eco.historial = [];
   },
+  // v15 → v16: el teléfono blanco.
+  15: (save) => {
+    if (isBag(save.state) && save.state.telefono === undefined) save.state.telefono = null;
+  },
 };
 
 /**

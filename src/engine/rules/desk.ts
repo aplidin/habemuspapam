@@ -1,3 +1,4 @@
+import { settlePhone } from './phone';
 import { settleHousehold } from './household';
 import { flushEvents, settleGovernance } from './governance';
 import { settleEconomy } from './economy';
@@ -332,7 +333,7 @@ export function effectiveCompetence(seat: CuriaAppointment, content: GameContent
  */
 export function closeWeek(state: GameState, content: GameContent): GameState {
   const economy = settleHousehold(state, settleEconomy(state, closeWeekTurn(state, content), content), content);
-  return flushEvents(settleInfo(state, settleGovernance(state, economy, content), content));
+  return flushEvents(settleInfo(state, settlePhone(state, settleGovernance(state, economy, content), content), content));
 }
 
 function closeWeekTurn(state: GameState, content: GameContent): GameState {

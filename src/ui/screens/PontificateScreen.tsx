@@ -33,6 +33,7 @@ import { GameScreen } from '@ui/components/GameScreen';
 import { Medallion } from '@ui/components/Medallion';
 import { PapalDesk } from '@ui/components/PapalDesk';
 import { DispatchModule } from './desk/DispatchModule';
+import { PhoneModule } from './desk/PhoneModule';
 import { govOf } from '@engine/rules/governance';
 import { GovernanceModule } from './desk/GovernanceModule';
 import { HouseholdModule } from './desk/HouseholdModule';
@@ -527,6 +528,7 @@ export function PontificateScreen() {
               </>
             ),
           },
+          telefono: { titulo: sceneTexts.titulos.telefono, contenido: <PhoneModule state={state} /> },
           puerta: {
             titulo: sceneTexts.titulos.colegio,
             contenido: (

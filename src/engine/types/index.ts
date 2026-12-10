@@ -4,6 +4,7 @@ export * from './economy';
 export * from './info';
 export * from './governance';
 export * from './household';
+export * from './phone';
 export * from './player';
 export * from './world';
 export * from './save';

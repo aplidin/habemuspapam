@@ -3,6 +3,7 @@ import { economyOf } from './economy';
 import { govOf } from './governance';
 import { houseOf } from './household';
 import { infoOf } from './info';
+import { phoneOf } from './phone';
 
 /** Trucos del menú de desarrollo. No forman parte de las reglas: sirven para probar y para jugar sin límites. */
 
@@ -87,7 +88,15 @@ export function resetLimits(state: GameState, content: GameContent): GameState {
     casa: { ...house, revisionHecha: false, confesionHecha: false, ejerciciosHechos: false },
     info: { ...infoOf(state), abiertos: [] },
     gobierno: { ...gov, reunidos: [], fraternidad: gov.fraternidad ? { ...gov.fraternidad, actuado: false } : null },
+    telefono: { ...phoneOf(state, content), llamado: false },
   };
+}
+
+/** Hace sonar el teléfono blanco: llama el mandatario con peor trato. */
+export function ringPhone(state: GameState, content: GameContent): GameState {
+  const phone = phoneOf(state, content);
+  const caller = [...content.phone.paises].sort((a, b) => (phone.trato[a.id] ?? a.trato) - (phone.trato[b.id] ?? b.trato))[0];
+  return caller ? { ...state, telefono: { ...phone, entrante: caller.id, ultimoEntrante: caller.id } } : state;
 }
 
 /** Descifra de una vez los despachos de todas las nunciaturas. */

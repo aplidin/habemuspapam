@@ -19,7 +19,8 @@ import { OsservatoreModule } from './desk/OsservatoreModule';
 import { GovernanceModule } from './desk/GovernanceModule';
 import { HouseholdModule } from './desk/HouseholdModule';
 import { EncyclicalModule } from './desk/EncyclicalModule';
-import { WorldModule } from './desk/WorldModule';
+import { PhoneModule } from './desk/PhoneModule';
+import { CrisisPanel, WorldModule } from './desk/WorldModule';
 
 /**
  * El Escritorio Pontificio: el despacho es la interfaz y cada objeto abre su trabajo.
@@ -85,7 +86,6 @@ export function DeskScreen() {
           cuaderno: { titulo: sceneTexts.titulos.enciclica, contenido: <EncyclicalModule state={state} /> },
           mapa: {
             titulo: sceneTexts.titulos.mundo,
-            pendientes: crisisOpen && !desk.crisis?.actuado ? 1 : 0,
             contenido: (
               <>
                 <WorldModule state={state} />
@@ -101,6 +101,16 @@ export function DeskScreen() {
                 <GovernanceModule state={state} />
                 <AudienceModule state={state} />
                 <HouseholdModule state={state} partes={['asesores']} />
+              </>
+            ),
+          },
+          telefono: {
+            titulo: sceneTexts.titulos.telefono,
+            pendientes: crisisOpen && !desk.crisis?.actuado ? 1 : 0,
+            contenido: (
+              <>
+                <CrisisPanel state={state} />
+                <PhoneModule state={state} />
               </>
             ),
           },
