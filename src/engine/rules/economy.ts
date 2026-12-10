@@ -10,6 +10,7 @@ import {
   type LedgerLine,
   type Portfolio,
   type PropertyDef,
+  type Reform,
 } from '../types';
 import { assertGoverning, spendBlocks } from './deskCore';
 import { applyEffects } from './effects';
@@ -30,6 +31,12 @@ export function initialEconomy(content: GameContent): EconomyState {
     carteraCambiada: false,
     operado: false,
     ultimo: null,
+    reformas: [],
+    reformado: false,
+    deuda: 0,
+    financiado: false,
+    pensionesSaneadas: false,
+    historial: [],
   };
 }
 
@@ -76,9 +83,18 @@ export function ledgerFor(state: GameState, content: GameContent, rng?: Rng): Le
   ];
   const gastos = [
     ...BUDGET_LINES.map((id) => line(id, rules.lineas[id][eco.presupuesto[id]].coste)),
-    line('PENSIONES', rules.pensiones),
+    line('PENSIONES', rules.pensiones - (eco.pensionesSaneadas ? rules.saneamientoPensiones.ahorroSemanal : 0)),
     ...householdLines(state, content).map(([clave, weekly]) => line(clave, weekly)),
   ];
+  if (eco.deuda > 0) gastos.push(line('DEUDA', eco.deuda * rules.credito.interesSemanal));
+  // Las medidas de saneamiento mueven líneas del libro o abren una nueva de gasto.
+  for (const reform of eco.reformas) {
+    for (const { clave, semanal } of rules.reformas[reform].ajustes) {
+      const target = ingresos.find((l) => l.clave === clave) ?? gastos.find((l) => l.clave === clave);
+      if (target) target.importe = Math.max(0, round(target.importe + semanal * scale));
+      else gastos.push(line(clave, semanal));
+    }
+  }
   const total = (lines: LedgerLine[]): number => lines.reduce((sum, l) => sum + l.importe, 0);
   return { ingresos, gastos, saldo: round(total(ingresos) - total(gastos)), escandalo: false };
 }
@@ -182,6 +198,88 @@ export function buyProperty(state: GameState, propertyId: string, content: GameC
   return { ...applyEffects(paid, property.alComprar ? [property.alComprar] : []), economy };
 }
 
+function blocksLeftNow(state: GameState): number {
+  return (state.world.act === 'ACT_3_PONTIFICATE' ? state.pontificate?.bloques : state.hundredDays?.bloques) ?? 0;
+}
+
+export type ReformBlock = 'YA_REFORMADO' | 'SIN_TIEMPO';
+
+/** Por qué no puede tocarse ahora ninguna medida de saneamiento, si es el caso. */
+export function reformBlock(state: GameState, content: GameContent): ReformBlock | null {
+  if (economyOf(state, content).reformado) return 'YA_REFORMADO';
+  return blocksLeftNow(state) < 1 ? 'SIN_TIEMPO' : null;
+}
+
+/** Pone en vigor una medida de saneamiento o la retira. */
+export function toggleReform(state: GameState, reform: Reform, content: GameContent): GameState {
+  assertGoverning(state);
+  const def = content.economy.reformas[reform];
+  if (!def) throw new Error('Esa medida no existe.');
+  if (reformBlock(state, content)) throw new Error('Ahora no puedes cambiar las medidas de saneamiento.');
+  const eco = economyOf(state, content);
+  const active = eco.reformas.includes(reform);
+  const economy: EconomyState = {
+    ...eco,
+    reformas: active ? eco.reformas.filter((id) => id !== reform) : [...eco.reformas, reform],
+    reformado: true,
+  };
+  return { ...applyEffects(spendBlocks(state), [active ? def.alRetirar : def.alActivar]), economy };
+}
+
+export type CreditBlock = 'YA_FINANCIADO' | 'TOPE' | 'SIN_DEUDA' | 'SIN_FONDOS';
+
+export function creditBlock(state: GameState, repay: boolean, content: GameContent): CreditBlock | null {
+  const rules = content.economy;
+  const eco = economyOf(state, content);
+  if (eco.financiado) return 'YA_FINANCIADO';
+  if (!repay) return eco.deuda + rules.credito.tramo > rules.credito.maximo ? 'TOPE' : null;
+  if (eco.deuda <= 0) return 'SIN_DEUDA';
+  const floor = rules.reservaMinima * rules.millonesPorPunto;
+  return reserves(state, content) - Math.min(eco.deuda, rules.credito.tramo) < floor ? 'SIN_FONDOS' : null;
+}
+
+/** Pide un tramo de crédito: dinero hoy, intereses cada periodo. */
+export function borrow(state: GameState, content: GameContent): GameState {
+  assertGoverning(state);
+  if (creditBlock(state, false, content)) throw new Error('Ahora no puedes pedir más crédito.');
+  const { credito } = content.economy;
+  const eco = economyOf(state, content);
+  const funded = credit(state, { ...eco, deuda: round(eco.deuda + credito.tramo), financiado: true }, credito.tramo, content);
+  return { ...applyEffects(funded, [credito.alPedir]), economy: funded.economy };
+}
+
+/** Devuelve un tramo del crédito; al saldarlo entero, la Sede recupera crédito moral. */
+export function repay(state: GameState, content: GameContent): GameState {
+  assertGoverning(state);
+  if (creditBlock(state, true, content)) throw new Error('Ahora no puedes devolver el crédito.');
+  const { credito } = content.economy;
+  const eco = economyOf(state, content);
+  const amount = Math.min(eco.deuda, credito.tramo);
+  const left = round(eco.deuda - amount);
+  const paid = credit(state, { ...eco, deuda: left, financiado: true }, -amount, content);
+  return { ...applyEffects(paid, left === 0 ? [credito.alLiquidar] : []), economy: paid.economy };
+}
+
+export type PensionBlock = 'HECHO' | 'SIN_TIEMPO' | 'SIN_FONDOS';
+
+export function pensionBlock(state: GameState, content: GameContent): PensionBlock | null {
+  const rules = content.economy;
+  if (economyOf(state, content).pensionesSaneadas) return 'HECHO';
+  if (blocksLeftNow(state) < 1) return 'SIN_TIEMPO';
+  const floor = rules.reservaMinima * rules.millonesPorPunto;
+  return reserves(state, content) - rules.saneamientoPensiones.coste < floor ? 'SIN_FONDOS' : null;
+}
+
+/** Recapitaliza el fondo de pensiones: un pago grande hoy, menos gasto para siempre. */
+export function fundPensions(state: GameState, content: GameContent): GameState {
+  assertGoverning(state);
+  if (pensionBlock(state, content)) throw new Error('Ahora no puedes sanear el fondo de pensiones.');
+  const rules = content.economy.saneamientoPensiones;
+  const eco = economyOf(state, content);
+  const paid = credit(spendBlocks(state), { ...eco, pensionesSaneadas: true }, -rules.coste, content);
+  return { ...applyEffects(paid, [rules.efecto]), economy: paid.economy };
+}
+
 /**
  * Cierra las cuentas del periodo que acaba. `before` es el estado previo al
  * cierre del turno (dice qué periodo era); `after`, el que deja ese cierre.
@@ -196,12 +294,14 @@ export function settleEconomy(before: GameState, after: GameState, content: Game
   // Las cuentas se hacen con las métricas con que se vivió el periodo.
   const ledger = ledgerFor({ ...before, economy: eco }, content, rng);
   const portfolio = rules.carteras[eco.cartera];
-  const scandal = rng() < portfolio.riesgoEscandalo;
+  const audited = eco.reformas.includes('AUDITORIA');
+  const scandal = rng() < portfolio.riesgoEscandalo * (audited ? rules.auditoriaFactorEscandalo : 1);
 
   const effects: Effect[] = [];
   if (quarter || turn % rules.cadenciaEfectos === 0) {
     for (const line of BUDGET_LINES) effects.push(rules.lineas[line][eco.presupuesto[line]].efecto);
     effects.push(portfolio.efecto);
+    for (const reform of eco.reformas) effects.push(rules.reformas[reform].efecto);
   }
   if (scandal) effects.push(portfolio.escandalo);
   const broke = ledger.saldo < 0 && after.world.metrics.finanzasObolo <= 0;
@@ -214,7 +314,12 @@ export function settleEconomy(before: GameState, after: GameState, content: Game
     operado: false,
     // Sin reservas no se acumula deuda en los libros: se deja de pagar.
     resto: broke ? 0 : (settled.economy ?? eco).resto,
+    reformado: false,
+    financiado: false,
     ultimo: { ...ledger, escandalo: scandal },
   };
-  return { ...applyEffects(settled, effects), economy };
+  const closed = { ...applyEffects(settled, effects), economy };
+  const sum = (lines: LedgerLine[]): number => round(lines.reduce((total, l) => total + l.importe, 0));
+  const point = { ingresos: sum(ledger.ingresos), gastos: sum(ledger.gastos), saldo: ledger.saldo, reservas: reserves(closed, content) };
+  return { ...closed, economy: { ...economy, historial: [...economy.historial, point].slice(-rules.historial) } };
 }

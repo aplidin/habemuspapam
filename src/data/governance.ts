@@ -211,6 +211,7 @@ export const governance: GovernanceRules = {
       'Trescientos sacerdotes, seis seminarios y una red de escuelas. Rechazan la reforma litúrgica y parte del último concilio. Su superior ha anunciado que consagrará obispos propios, con mandato de Roma o sin él.',
     desdeSemana: 4,
     rebeldiaInicial: 55,
+    umbralUrgente: 75,
     escalada: 9,
     victimismoAlto: 30,
     costeVictimismo: { metrics: { credibilidadMoral: -4 }, bloques: { CONTEMPLATIVO: -3 } },

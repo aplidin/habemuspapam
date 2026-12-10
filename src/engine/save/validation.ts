@@ -32,6 +32,7 @@ import {
   GOVERNANCE_EVENTS,
   MISCONDUCTS,
   PORTFOLIOS,
+  REFORMS,
   PRESS_EDITORIALS,
   PRESS_KEYS,
   CHARGES,
@@ -273,6 +274,16 @@ function inspectEconomy(v: Inspector, value: unknown, path: string): void {
   v.bool(eco.carteraCambiada, `${path}.carteraCambiada`);
   v.bool(eco.operado, `${path}.operado`);
   if (eco.ultimo !== null) inspectLedger(v, eco.ultimo, `${path}.ultimo`);
+  v.array(eco.reformas, `${path}.reformas`)?.forEach((id, i) => v.oneOf(id, `${path}.reformas[${i}]`, REFORMS));
+  v.bool(eco.reformado, `${path}.reformado`);
+  v.number(eco.deuda, `${path}.deuda`, 0, 1000);
+  v.bool(eco.financiado, `${path}.financiado`);
+  v.bool(eco.pensionesSaneadas, `${path}.pensionesSaneadas`);
+  v.array(eco.historial, `${path}.historial`)?.forEach((point, i) => {
+    const p = v.object(point, `${path}.historial[${i}]`);
+    if (!p) return;
+    for (const key of ['ingresos', 'gastos', 'saldo', 'reservas']) v.number(p[key], `${path}.historial[${i}].${key}`, -10000, 10000);
+  });
 }
 
 function inspectCardinal(v: Inspector, value: unknown, path: string): void {

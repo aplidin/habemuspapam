@@ -1,4 +1,4 @@
-import type { BudgetLevel, BudgetLine, Portfolio } from './economy';
+import type { BudgetLevel, BudgetLine, LedgerKey, Portfolio, Reform } from './economy';
 import type { Correction, FraternityOutcome, FraternityStep, Misconduct } from './governance';
 import type { PapalArms, PapalCrest } from './heraldry';
 import type { Advisor, Confession, GuardLevel, Incident, Popemobile } from './household';
@@ -726,6 +726,30 @@ export interface EconomyRules {
   /** Reserva mínima, en puntos, que debe quedar tras una compra. */
   reservaMinima: number;
   inmuebles: PropertyDef[];
+  reformas: Record<Reform, ReformDef>;
+  /** Con auditoría externa, parte del riesgo de escándalo de la cartera que queda. */
+  auditoriaFactorEscandalo: number;
+  credito: {
+    /** Millones de cada tramo que se pide o se devuelve. */
+    tramo: number;
+    maximo: number;
+    /** Interés por semana de cuentas, sobre la deuda viva. */
+    interesSemanal: number;
+    alPedir: Effect;
+    alLiquidar: Effect;
+  };
+  saneamientoPensiones: { coste: number; ahorroSemanal: number; efecto: Effect };
+  /** Periodos que guarda el historial de cuentas. */
+  historial: number;
+}
+
+export interface ReformDef {
+  /** Cambios semanales en el libro: suben ingresos o gastos según la línea. */
+  ajustes: { clave: LedgerKey; semanal: number }[];
+  alActivar: Effect;
+  alRetirar: Effect;
+  /** Consecuencia que se repite mientras la medida siga en vigor. */
+  efecto: Effect;
 }
 
 /* ---------- Prensa y despachos ---------- */
@@ -816,6 +840,8 @@ export interface GovernanceRules {
     /** Semana del Acto II a partir de la cual estalla el caso. */
     desdeSemana: number;
     rebeldiaInicial: number;
+    /** Rebeldía a partir de la cual su carta llega como urgente. */
+    umbralUrgente: number;
     escalada: number;
     victimismoAlto: number;
     costeVictimismo: Effect;

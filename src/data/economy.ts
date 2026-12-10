@@ -96,6 +96,49 @@ export const economy: EconomyRules = {
   descuentoVenta: 0.9,
   reservaMinima: 10,
 
+  reformas: {
+    AUDITORIA: {
+      ajustes: [{ clave: 'AUDITORIA', semanal: 0.2 }],
+      alActivar: { metrics: { cohesionCurial: -3, credibilidadMoral: 2 }, curiaLealtad: -1 },
+      alRetirar: { metrics: { credibilidadMoral: -4, riesgoFiltracionVatileaks: 3 } },
+      efecto: { metrics: { riesgoFiltracionVatileaks: -1 } },
+    },
+    CUENTAS_OPACAS: {
+      ajustes: [{ clave: 'CARTERA', semanal: -0.25 }],
+      alActivar: { metrics: { credibilidadMoral: 4, riesgoFiltracionVatileaks: -3 }, bloques: { CURIAL: -3 } },
+      alRetirar: { metrics: { credibilidadMoral: -5, riesgoFiltracionVatileaks: 4 } },
+      efecto: {},
+    },
+    CONGELAR_PLANTILLA: {
+      ajustes: [{ clave: 'ESTRUCTURA', semanal: -0.4 }],
+      alActivar: { metrics: { cohesionCurial: -2 } },
+      alRetirar: { metrics: { cohesionCurial: 1 } },
+      efecto: { metrics: { cohesionCurial: -1 } },
+    },
+    ENTRADAS_MUSEOS: {
+      ajustes: [{ clave: 'MUSEOS', semanal: 0.4 }],
+      alActivar: { metrics: { credibilidadMoral: -1 } },
+      alRetirar: {},
+      efecto: { metrics: { credibilidadMoral: -1 } },
+    },
+    CAMPANA_OBOLO: {
+      ajustes: [{ clave: 'OBOLO', semanal: 0.35 }],
+      alActivar: { bloques: { SUR_GLOBAL: -1 } },
+      alRetirar: {},
+      efecto: { metrics: { comunionEclesial: -1 }, bloques: { SUR_GLOBAL: -1 } },
+    },
+  },
+  auditoriaFactorEscandalo: 0.3,
+  credito: {
+    tramo: 25,
+    maximo: 75,
+    interesSemanal: 0.008,
+    alPedir: { metrics: { credibilidadMoral: -2, riesgoFiltracionVatileaks: 1 } },
+    alLiquidar: { metrics: { credibilidadMoral: 2, cohesionCurial: 1 } },
+  },
+  saneamientoPensiones: { coste: 30, ahorroSemanal: 0.3, efecto: { metrics: { cohesionCurial: 3 }, curiaLealtad: 1 } },
+  historial: 12,
+
   inmuebles: [
     {
       id: 'conciliazione',

@@ -1,5 +1,8 @@
-import { CURIA_POSTS, METRIC_IDS, REGION_IDS, type GameContent, type GameState, type MetricId, type Metrics } from '../types';
+import { CURIA_POSTS, METRIC_IDS, PLAYER_CANDIDATE, REGION_IDS, type GameContent, type GameState, type MetricId, type Metrics } from '../types';
+import { economyOf } from './economy';
+import { govOf } from './governance';
 import { houseOf } from './household';
+import { infoOf } from './info';
 
 /** Trucos del menú de desarrollo. No forman parte de las reglas: sirven para probar y para jugar sin límites. */
 
@@ -66,6 +69,87 @@ export function clearTroubles(state: GameState): GameState {
   if (!gov) return state;
   const fraternity = gov.fraternidad && !gov.fraternidad.desenlace ? { ...gov.fraternidad, rebeldia: 0, desenlace: 'RECONCILIADA' as const } : gov.fraternidad;
   return { ...state, gobierno: { ...gov, discolo: null, fraternidad: fraternity } };
+}
+
+/** Reservas de la Santa Sede al máximo y sin crédito pendiente. */
+export function fillTreasury(state: GameState, content: GameContent): GameState {
+  const eco = economyOf(state, content);
+  return { ...setMetric(state, 'finanzasObolo', 100), economy: { ...eco, deuda: 0, resto: 0 } };
+}
+
+/** Quita todos los «ya lo has hecho en este periodo»: banco, casa, despachos, prefectos y fraternidad. */
+export function resetLimits(state: GameState, content: GameContent): GameState {
+  const gov = govOf(state);
+  const house = houseOf(state, content);
+  return {
+    ...state,
+    economy: { ...economyOf(state, content), carteraCambiada: false, operado: false, reformado: false, financiado: false },
+    casa: { ...house, revisionHecha: false, confesionHecha: false, ejerciciosHechos: false },
+    info: { ...infoOf(state), abiertos: [] },
+    gobierno: { ...gov, reunidos: [], fraternidad: gov.fraternidad ? { ...gov.fraternidad, actuado: false } : null },
+  };
+}
+
+/** Descifra de una vez los despachos de todas las nunciaturas. */
+export function decipherAll(state: GameState): GameState {
+  return { ...state, info: { ...infoOf(state), abiertos: [...REGION_IDS] } };
+}
+
+/** Quita diez años al Papa, sin bajar de cuarenta y cinco. */
+export function rejuvenate(state: GameState): GameState {
+  if (!state.player) return state;
+  return { ...state, player: { ...state.player, edadInicial: Math.max(45, state.player.edadInicial - 10) } };
+}
+
+/** Pone sobre la mesa a un cardenal díscolo: el que peor te quiere. */
+export function summonWayward(state: GameState): GameState {
+  const worst = [...state.world.collegeOfCardinals].sort((a, b) => a.afinidadJugador - b.afinidadJugador)[0];
+  if (!worst) return state;
+  return { ...state, gobierno: { ...govOf(state), discolo: { cardinalId: worst.id, motivo: 'POLEMIZA' } } };
+}
+
+/** Abre (o reabre) el expediente de la fraternidad rebelde. */
+export function wakeFraternity(state: GameState, content: GameContent): GameState {
+  const fraternidad = { rebeldia: content.governance.fraternidad.rebeldiaInicial, victimismo: 0, pasos: [], actuado: false, desenlace: null };
+  return { ...state, gobierno: { ...govOf(state), fraternidad } };
+}
+
+const VOTING = ['SCRUTINY', 'SMOKE'];
+
+/** `true` mientras el cónclave sigue abierto y el jugador aún puede salir elegido. */
+export function canRigConclave(state: GameState): boolean {
+  return state.player !== null && VOTING.includes(state.conclave.stage);
+}
+
+/** Todos los líderes pasan a votar al jugador y quedan atados: la próxima votación es suya. */
+export function swayConclave(state: GameState): GameState {
+  if (!canRigConclave(state)) return state;
+  const leaders = state.world.collegeOfCardinals.map((c) => c.id);
+  const intenciones = Object.fromEntries(leaders.map((id) => [id, PLAYER_CANDIDATE]));
+  return { ...state, conclave: { ...state.conclave, intenciones, comprometidos: leaders } };
+}
+
+/** El jugador sale elegido en el acto, por unanimidad, y pasa a la Sala de las Lágrimas. */
+export function electNow(state: GameState, content: GameContent): GameState {
+  if (!canRigConclave(state)) return state;
+  const turn = state.world.turn;
+  const votos = { [PLAYER_CANDIDATE]: content.conclave.totalElectores };
+  const escrutinios = [
+    ...state.conclave.escrutinios.filter((s) => s.turn !== turn),
+    { turn, votos, elegido: PLAYER_CANDIDATE, votoJugador: PLAYER_CANDIDATE },
+  ];
+  return {
+    ...state,
+    conclave: { ...state.conclave, stage: 'TEARS', elegido: PLAYER_CANDIDATE, escrutinios },
+    chronicle: [
+      ...state.chronicle,
+      {
+        act: state.world.act,
+        turn,
+        texto: content.chronicle.eleccion.replace('{nombre}', state.player?.nombreSecular ?? '').replace('{turno}', String(turn)),
+      },
+    ],
+  };
 }
 
 /** Modo dios: todo a favor a la vez. Con el modo activo se aplica tras cada decisión. */

@@ -112,6 +112,17 @@ const STEPS: Record<number, (save: Bag) => void> = {
   13: (save) => {
     if (isBag(save.state) && save.state.casa === undefined) save.state.casa = null;
   },
+  // v14 → v15: saneamiento de la hacienda, crédito e historial de cuentas.
+  14: (save) => {
+    if (!isBag(save.state) || !isBag(save.state.economy)) return;
+    const eco = save.state.economy;
+    if (!Array.isArray(eco.reformas)) eco.reformas = [];
+    if (typeof eco.reformado !== 'boolean') eco.reformado = false;
+    if (typeof eco.deuda !== 'number') eco.deuda = 0;
+    if (typeof eco.financiado !== 'boolean') eco.financiado = false;
+    if (typeof eco.pensionesSaneadas !== 'boolean') eco.pensionesSaneadas = false;
+    if (!Array.isArray(eco.historial)) eco.historial = [];
+  },
 };
 
 /**

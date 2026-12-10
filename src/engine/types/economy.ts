@@ -22,8 +22,23 @@ export const LEDGER_KEYS = [
   'PENSIONES',
   'SEGURIDAD',
   'ASESORES',
+  'AUDITORIA',
+  'DEUDA',
 ] as const;
 export type LedgerKey = (typeof LEDGER_KEYS)[number];
+
+/** Medidas de saneamiento que el Papa puede mantener en vigor. */
+export const REFORMS = ['AUDITORIA', 'CUENTAS_OPACAS', 'CONGELAR_PLANTILLA', 'ENTRADAS_MUSEOS', 'CAMPANA_OBOLO'] as const;
+export type Reform = (typeof REFORMS)[number];
+
+/** Un periodo cerrado, resumido para las gráficas del banco. */
+export interface LedgerPoint {
+  ingresos: number;
+  gastos: number;
+  saldo: number;
+  /** Reservas al cierre, en millones. */
+  reservas: number;
+}
 
 export interface LedgerLine {
   clave: LedgerKey;
@@ -52,4 +67,14 @@ export interface EconomyState {
   carteraCambiada: boolean;
   operado: boolean;
   ultimo: Ledger | null;
+  /** Medidas de saneamiento en vigor. Solo se cambia una por periodo. */
+  reformas: Reform[];
+  reformado: boolean;
+  /** Crédito pendiente de devolver, en millones. Una operación por periodo. */
+  deuda: number;
+  financiado: boolean;
+  /** El fondo de pensiones ya se ha recapitalizado. */
+  pensionesSaneadas: boolean;
+  /** Últimos periodos cerrados, del más antiguo al más reciente. */
+  historial: LedgerPoint[];
 }
