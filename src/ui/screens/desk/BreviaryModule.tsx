@@ -1,4 +1,3 @@
-import { SecretBook } from '@ui/components/SecretBook';
 import { BedDouble, Church } from 'lucide-react';
 import { content, creationTexts, deskTexts } from '@data/index';
 import { type GameState } from '@engine/types';
@@ -47,7 +46,6 @@ export function BreviaryModule({ state }: { state: GameState }) {
   return (
     <div className="space-y-4">
       <Dossier title={deskTexts.breviario}>
-        <SecretBook />
         <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold">
           <BlockSeals left={desk.bloques} total={content.desk.bloquesPorSemana} />
           {blocksText(desk.bloques)}

@@ -20,6 +20,8 @@ interface GameScreenProps {
   /** Ilustración de la escena, junto al título. */
   escena?: SceneId;
   humo?: 'blanca' | 'negra';
+  /** Hace de la ilustración un botón sin aspecto de botón; `rotulo` es su nombre accesible. */
+  alTocarEscena?: { rotulo: string; accion: () => void };
 }
 
 /** Marco común de las pantallas de juego: encabezado, contenido y pie. */
@@ -33,6 +35,7 @@ export function GameScreen({
   barra,
   escena,
   humo,
+  alTocarEscena,
 }: GameScreenProps) {
   const returnToTitle = useGameStore((s) => s.returnToTitle);
   const [leaving, setLeaving] = useState(false);
@@ -50,8 +53,18 @@ export function GameScreen({
               {titulo}
             </h1>
           </div>
-          {escena && (
+          {escena && !alTocarEscena && (
             <Scene id={escena} {...(humo ? { humo } : {})} className="w-20 shrink-0 sm:w-28 lg:w-36" />
+          )}
+          {escena && alTocarEscena && (
+            <button
+              type="button"
+              aria-label={alTocarEscena.rotulo}
+              onClick={alTocarEscena.accion}
+              className="shrink-0 cursor-default rounded-t-full outline-none ring-oro focus-visible:ring-2"
+            >
+              <Scene id={escena} {...(humo ? { humo } : {})} className="w-20 sm:w-28 lg:w-36" />
+            </button>
           )}
         </div>
         <p className="mt-4 max-w-3xl text-base leading-relaxed text-papal/85">

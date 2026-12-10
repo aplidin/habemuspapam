@@ -1,13 +1,13 @@
 import { useSecretTaps } from '@ui/hooks/useSecretTaps';
-import { SecretBook } from '@ui/components/SecretBook';
-import { BookOpenText, Coins, Globe, Landmark, Plane, ScrollText, Sunset, Users } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Plane, Sunset } from 'lucide-react';
+import { useState } from 'react';
 import {
   blocLabels,
   content,
   creationTexts,
   deskTexts,
   pontTexts,
+  sceneTexts,
   regionLabels,
   resignTexts,
   regionShortLabels,
@@ -31,8 +31,9 @@ import { Dialog } from '@ui/components/Dialog';
 import { Dossier, TONE_CLASS } from '@ui/components/Dossier';
 import { GameScreen } from '@ui/components/GameScreen';
 import { Medallion } from '@ui/components/Medallion';
+import { PapalDesk } from '@ui/components/PapalDesk';
 import { DispatchModule } from './desk/DispatchModule';
-import { EconomyModule } from './desk/EconomyModule';
+import { govOf } from '@engine/rules/governance';
 import { GovernanceModule } from './desk/GovernanceModule';
 import { HouseholdModule } from './desk/HouseholdModule';
 import { AdvisorForecast } from '@ui/components/AdvisorForecast';
@@ -46,17 +47,6 @@ import { BlockSeals } from './desk/BreviaryModule';
 import { CuriaModule } from './desk/CuriaModule';
 import { SynodModule } from './desk/SynodModule';
 import { SedeVacanteScreen } from './SedeVacanteScreen';
-
-type ModuleId = 'asunto' | 'viajes' | 'colegio' | 'curia' | 'hacienda' | 'breviario';
-
-const MODULES: { id: ModuleId; icon: ReactNode }[] = [
-  { id: 'asunto', icon: <ScrollText size={18} aria-hidden="true" /> },
-  { id: 'viajes', icon: <Globe size={18} aria-hidden="true" /> },
-  { id: 'colegio', icon: <Users size={18} aria-hidden="true" /> },
-  { id: 'curia', icon: <Landmark size={18} aria-hidden="true" /> },
-  { id: 'hacienda', icon: <Coins size={18} aria-hidden="true" /> },
-  { id: 'breviario', icon: <BookOpenText size={18} aria-hidden="true" /> },
-];
 
 const count = (n: number, forms: { cero: string; uno: string; varios: string }): string =>
   n === 0 ? forms.cero : n === 1 ? forms.uno : fill(forms.varios, { n });
@@ -322,7 +312,6 @@ function QuarterBreviary({ state }: { state: GameState }) {
   return (
     <div className="space-y-4">
       <Dossier title={pontTexts.breviario}>
-        <SecretBook />
         <div className="space-y-3">
           <div>
             <Button block variant="tinta" disabled={noTime || busy} onClick={() => run(prayThisQuarter)}>
@@ -467,12 +456,6 @@ function PressConference({ state }: { state: GameState }) {
 export function PontificateScreen() {
   const save = useGameStore((s) => s.activeSave);
   const endQuarter = useGameStore((s) => s.endQuarter);
-  const [active, setActive] = useState<ModuleId>(() => {
-    const current = useGameStore.getState().activeSave?.state;
-    return current && current.world.turn > 1 && (current.pontificate?.parte.length ?? 0) > 0
-      ? 'breviario'
-      : 'asunto';
-  });
   const secretTap = useSecretTaps();
   const [closing, setClosing] = useState(false);
   const [busy, run] = useBusy();
@@ -487,16 +470,7 @@ export function PontificateScreen() {
   const pending = content.matters.find((m) => m.id === pont.asunto?.plantilla);
   const diminished = pont.bloquesTotales < content.pontificate.bloquesBase;
 
-  const panel = (id: ModuleId, node: ReactNode) => (
-    <section
-      id={`modulo-${id}`}
-      role="tabpanel"
-      aria-labelledby={`pestana-${id}`}
-      className={active === id ? 'block' : 'hidden lg:block'}
-    >
-      {node}
-    </section>
-  );
+  const gov = govOf(state);
 
   return (
     <GameScreen
@@ -514,40 +488,6 @@ export function PontificateScreen() {
           {pontTexts.cerrar}
         </Button>
       }
-      barra={
-        <nav
-          aria-label="Módulos del pontificado"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-oro/30 bg-sacro/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
-        >
-          <div role="tablist" className="mx-auto grid max-w-2xl grid-cols-6">
-            {MODULES.map(({ id, icon }) => (
-              <button
-                key={id}
-                id={`pestana-${id}`}
-                type="button"
-                role="tab"
-                aria-selected={active === id}
-                aria-controls={`modulo-${id}`}
-                onClick={() => {
-                  setActive(id);
-                  window.scrollTo(0, 0);
-                  if (id === 'breviario') secretTap();
-                }}
-                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 font-titulo text-[0.56rem] font-semibold tracking-normal min-[430px]:text-[0.66rem] ${active === id ? 'text-oro' : 'text-papal/65'}`}
-              >
-                {icon}
-                {pontTexts.pestanas[id]}
-                {id === 'asunto' && pending && (
-                  <>
-                    <span aria-hidden="true" className="absolute right-3 top-2 h-2 w-2 rounded-full bg-[#d9534f]" />
-                    <span className="sr-only">, pendiente</span>
-                  </>
-                )}
-              </button>
-            ))}
-          </div>
-        </nav>
-      }
     >
       <p
         role="status"
@@ -561,45 +501,53 @@ export function PontificateScreen() {
         {pont.regente && <span className="font-semibold text-[#e8a09a]">{pontTexts.regente}</span>}
       </p>
 
-      <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
-        <div className="space-y-4">
-          {panel(
-            'asunto',
-            <div className="space-y-4">
-              <MatterModule state={state} />
-              <SynodModule state={state} />
-            </div>,
-          )}
-          {panel('colegio', <CollegeModule state={state} />)}
-        </div>
-        <div className="space-y-4">
-          {panel(
-            'viajes',
-            <div className="space-y-4">
-              <TravelModule state={state} />
-              <DispatchModule state={state} />
-            </div>,
-          )}
-          {panel(
-            'breviario',
-            <div className="space-y-4">
-              <OsservatoreModule state={state} />
-              <QuarterBreviary state={state} />
-              <HouseholdModule state={state} />
-            </div>,
-          )}
-        </div>
-        <div className="space-y-4">
-          {panel(
-            'curia',
-            <div className="space-y-4">
-              <GovernanceModule state={state} />
-              <CuriaModule state={state} />
-            </div>,
-          )}
-          {panel('hacienda', <EconomyModule state={state} />)}
-        </div>
-      </div>
+      <PapalDesk
+        state={state}
+        onLetrero={secretTap}
+        asunto={<MatterModule state={state} />}
+        lugares={{
+          cartas: { titulo: sceneTexts.titulos.asunto, pendientes: pending ? 1 : 0, contenido: <MatterModule state={state} /> },
+          cuaderno: { titulo: sceneTexts.titulos.sinodo, contenido: <SynodModule state={state} /> },
+          mapa: {
+            titulo: sceneTexts.titulos.viajes,
+            contenido: (
+              <>
+                <TravelModule state={state} />
+                <DispatchModule state={state} />
+              </>
+            ),
+          },
+          silla: {
+            titulo: sceneTexts.titulos.audiencias,
+            pendientes: (gov.discolo ? 1 : 0) + (gov.reunion ? 1 : 0),
+            contenido: (
+              <>
+                <GovernanceModule state={state} />
+                <HouseholdModule state={state} partes={['asesores']} />
+              </>
+            ),
+          },
+          puerta: {
+            titulo: sceneTexts.titulos.colegio,
+            contenido: (
+              <>
+                <CuriaModule state={state} />
+                <CollegeModule state={state} />
+              </>
+            ),
+          },
+          diario: { titulo: sceneTexts.titulos.diario, contenido: <OsservatoreModule state={state} /> },
+          crucifijo: {
+            titulo: sceneTexts.titulos.oracion,
+            contenido: (
+              <>
+                <QuarterBreviary state={state} />
+                <HouseholdModule state={state} partes={['salud']} />
+              </>
+            ),
+          },
+        }}
+      />
 
       <Dialog
         open={closing}

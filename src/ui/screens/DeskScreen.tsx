@@ -1,7 +1,9 @@
+import { PapalDesk } from '@ui/components/PapalDesk';
+import { govOf } from '@engine/rules/governance';
 import { useSecretTaps } from '@ui/hooks/useSecretTaps';
-import { BookOpenText, Coins, Globe, Mail, ScrollText, Sunset, Users } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-import { content, deskTexts, worldTexts } from '@data/index';
+import { Sunset } from 'lucide-react';
+import { useState } from 'react';
+import { content, deskTexts, sceneTexts, worldTexts } from '@data/index';
 import { useGameStore } from '@store/gameStore';
 import { Button } from '@ui/components/Button';
 import { Dialog } from '@ui/components/Dialog';
@@ -14,37 +16,17 @@ import { CuriaModule } from './desk/CuriaModule';
 import { DispatchModule } from './desk/DispatchModule';
 import { DossierModule } from './desk/DossierModule';
 import { OsservatoreModule } from './desk/OsservatoreModule';
-import { EconomyModule } from './desk/EconomyModule';
 import { GovernanceModule } from './desk/GovernanceModule';
 import { HouseholdModule } from './desk/HouseholdModule';
 import { EncyclicalModule } from './desk/EncyclicalModule';
 import { WorldModule } from './desk/WorldModule';
 
-type ModuleId = 'dosieres' | 'mundo' | 'audiencias' | 'enciclica' | 'hacienda' | 'breviario';
-
-const MODULES: { id: ModuleId; icon: ReactNode }[] = [
-  { id: 'dosieres', icon: <Mail size={18} aria-hidden="true" /> },
-  { id: 'mundo', icon: <Globe size={18} aria-hidden="true" /> },
-  { id: 'audiencias', icon: <Users size={18} aria-hidden="true" /> },
-  { id: 'enciclica', icon: <ScrollText size={18} aria-hidden="true" /> },
-  { id: 'hacienda', icon: <Coins size={18} aria-hidden="true" /> },
-  { id: 'breviario', icon: <BookOpenText size={18} aria-hidden="true" /> },
-];
-
 /**
- * El Escritorio Pontificio. En escritorio los cinco módulos conviven en tres
- * columnas; en móvil se alternan con las pestañas inferiores.
+ * El Escritorio Pontificio: el despacho es la interfaz y cada objeto abre su trabajo.
  */
 export function DeskScreen() {
   const save = useGameStore((s) => s.activeSave);
   const endWeek = useGameStore((s) => s.endWeek);
-  // Al empezar una semana con novedades, lo primero es el parte.
-  const [active, setActive] = useState<ModuleId>(() => {
-    const current = useGameStore.getState().activeSave?.state;
-    const report = current?.hundredDays?.parte ?? [];
-    if (report.some((entry) => entry.clave === 'CRISIS_ETAPA')) return 'mundo';
-    return current && current.world.turn > 1 && report.length > 0 ? 'breviario' : 'dosieres';
-  });
   const secretTap = useSecretTaps();
   const [closing, setClosing] = useState(false);
   const [busy, run] = useBusy();
@@ -60,16 +42,7 @@ export function DeskScreen() {
     .filter((d) => d.vence <= week)
     .flatMap((d) => content.dossiers.find((def) => def.id === d.id) ?? []);
 
-  const panel = (id: ModuleId, node: ReactNode) => (
-    <section
-      id={`modulo-${id}`}
-      role="tabpanel"
-      aria-labelledby={`pestana-${id}`}
-      className={active === id ? 'block' : 'hidden lg:block'}
-    >
-      {node}
-    </section>
-  );
+  const gov = govOf(state);
 
   return (
     <GameScreen
@@ -86,43 +59,6 @@ export function DeskScreen() {
         >
           {deskTexts.cerrar}
         </Button>
-      }
-      barra={
-        <nav
-          aria-label="Módulos del escritorio"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-oro/30 bg-sacro/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
-        >
-          <div role="tablist" className="mx-auto grid max-w-2xl grid-cols-6">
-            {MODULES.map(({ id, icon }) => (
-              <button
-                key={id}
-                id={`pestana-${id}`}
-                type="button"
-                role="tab"
-                aria-selected={active === id}
-                aria-controls={`modulo-${id}`}
-                onClick={() => {
-                  setActive(id);
-                  window.scrollTo(0, 0);
-                  if (id === 'breviario') secretTap();
-                }}
-                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 font-titulo text-[0.56rem] font-semibold tracking-normal min-[430px]:text-[0.66rem] ${active === id ? 'text-oro' : 'text-papal/65'}`}
-              >
-                {icon}
-                {deskTexts.pestanas[id]}
-                {id === 'dosieres' && desk.bandeja.length > 0 && (
-                  <span className="sr-only">, {desk.bandeja.length} pendientes</span>
-                )}
-                {id === 'mundo' && crisisOpen && (
-                  <>
-                    <span aria-hidden="true" className="absolute right-3 top-2 h-2 w-2 rounded-full bg-[#d9534f]" />
-                    <span className="sr-only">, crisis abierta</span>
-                  </>
-                )}
-              </button>
-            ))}
-          </div>
-        </nav>
       }
     >
       <p
@@ -141,38 +77,46 @@ export function DeskScreen() {
         )}
       </p>
 
-      <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
-        <div className="space-y-4">
-          {panel('dosieres', <DossierModule state={state} />)}
-          {panel('enciclica', <EncyclicalModule state={state} />)}
-        </div>
-        <div className="space-y-4">
-          {panel(
-            'mundo',
-            <div className="space-y-4">
-              <WorldModule state={state} />
-              <DispatchModule state={state} />
-            </div>,
-          )}
-          {panel(
-            'breviario',
-            <div className="space-y-4">
-              <OsservatoreModule state={state} />
-              <BreviaryModule state={state} />
-              <HouseholdModule state={state} />
-            </div>,
-          )}
-          {panel('hacienda', <EconomyModule state={state} />)}
-        </div>
-        {panel(
-          'audiencias',
-          <div className="space-y-4">
-            <GovernanceModule state={state} />
-            <AudienceModule state={state} />
-            <CuriaModule state={state} />
-          </div>,
-        )}
-      </div>
+      <PapalDesk
+        state={state}
+        onLetrero={secretTap}
+        lugares={{
+          cartas: { titulo: sceneTexts.titulos.dosieres, pendientes: desk.bandeja.length, contenido: <DossierModule state={state} /> },
+          cuaderno: { titulo: sceneTexts.titulos.enciclica, contenido: <EncyclicalModule state={state} /> },
+          mapa: {
+            titulo: sceneTexts.titulos.mundo,
+            pendientes: crisisOpen && !desk.crisis?.actuado ? 1 : 0,
+            contenido: (
+              <>
+                <WorldModule state={state} />
+                <DispatchModule state={state} />
+              </>
+            ),
+          },
+          silla: {
+            titulo: sceneTexts.titulos.audiencias,
+            pendientes: (desk.audiencia ? 1 : 0) + (gov.discolo ? 1 : 0) + (gov.reunion ? 1 : 0),
+            contenido: (
+              <>
+                <GovernanceModule state={state} />
+                <AudienceModule state={state} />
+                <HouseholdModule state={state} partes={['asesores']} />
+              </>
+            ),
+          },
+          puerta: { titulo: sceneTexts.titulos.curia, contenido: <CuriaModule state={state} /> },
+          diario: { titulo: sceneTexts.titulos.diario, contenido: <OsservatoreModule state={state} /> },
+          crucifijo: {
+            titulo: sceneTexts.titulos.oracion,
+            contenido: (
+              <>
+                <BreviaryModule state={state} />
+                <HouseholdModule state={state} partes={['salud']} />
+              </>
+            ),
+          },
+        }}
+      />
 
       <Dialog
         open={closing}

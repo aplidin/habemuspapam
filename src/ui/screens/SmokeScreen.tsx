@@ -5,6 +5,7 @@ import { useGameStore } from '@store/gameStore';
 import { BallotScene } from '@ui/components/BallotScene';
 import { Button } from '@ui/components/Button';
 import { Dossier } from '@ui/components/Dossier';
+import { useConclaveSecret } from '@ui/components/ConclaveSecret';
 import { GameScreen } from '@ui/components/GameScreen';
 import { TallyList } from '@ui/components/TallyList';
 import { fill } from '@ui/format';
@@ -15,6 +16,7 @@ export function SmokeScreen() {
   const save = useGameStore((s) => s.activeSave);
   const goToSantaMarta = useGameStore((s) => s.goToSantaMarta);
   const [busy, run] = useBusy();
+  const secret = useConclaveSecret();
   if (!save) return null;
   const { state } = save;
   const tally = lastTally(state.conclave);
@@ -25,6 +27,7 @@ export function SmokeScreen() {
   return (
     <GameScreen
       escena="sixtina"
+      alTocarEscena={secret.escena}
       humo="negra"
       antetitulo={fill(smokeTexts.antetitulo, { turno: state.world.turn })}
       titulo={smokeTexts.titulo}
@@ -50,6 +53,7 @@ export function SmokeScreen() {
           </p>
         </Dossier>
       </div>
+      {secret.dialogo}
     </GameScreen>
   );
 }

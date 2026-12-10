@@ -30,9 +30,18 @@ import {
   toggleAdvisor,
 } from '@engine/rules/household';
 import { openDispatch } from '@engine/rules/info';
-import type { Advisor, Confession, GuardLevel, Popemobile } from '@engine/types';
+import type { Advisor, Confession, GuardLevel, Popemobile, Reform } from '@engine/types';
 import type { Correction, FraternityStep, MeetingAnswer } from '@engine/types';
-import { buyProperty, sellProperty, setBudgetLine, setPortfolio } from '@engine/rules/economy';
+import {
+  borrow,
+  buyProperty,
+  fundPensions,
+  repay,
+  sellProperty,
+  setBudgetLine,
+  setPortfolio,
+  toggleReform,
+} from '@engine/rules/economy';
 import type { BudgetLevel, BudgetLine, Portfolio } from '@engine/types';
 import { openEpilogue, resign } from '@engine/rules/epilogue';
 import { castBallots, dawn, openConclave, retireToSantaMarta } from '@engine/rules/conclave';
@@ -131,6 +140,10 @@ interface GameStore {
   /** Hacienda: presupuesto, cartera e inmuebles. */
   setBudget: (line: BudgetLine, level: BudgetLevel) => Promise<void>;
   choosePortfolio: (portfolio: Portfolio) => Promise<void>;
+  switchReform: (reform: Reform) => Promise<void>;
+  takeCredit: () => Promise<void>;
+  repayCredit: () => Promise<void>;
+  healPensions: () => Promise<void>;
   sellEstate: (propertyId: string) => Promise<void>;
   /** Casa Pontificia. */
   giveAlms: (donationId: string) => Promise<void>;
@@ -312,6 +325,10 @@ export const useGameStore = create<GameStore>()(
         endWeek: () => get().commit((state) => closeWeek(state, content)),
         setBudget: (line, level) => get().commit((state) => setBudgetLine(state, line, level, content)),
         choosePortfolio: (portfolio) => get().commit((state) => setPortfolio(state, portfolio, content)),
+        switchReform: (reform) => get().commit((state) => toggleReform(state, reform, content)),
+        takeCredit: () => get().commit((state) => borrow(state, content)),
+        repayCredit: () => get().commit((state) => repay(state, content)),
+        healPensions: () => get().commit((state) => fundPensions(state, content)),
         decipherDispatch: (region) => get().commit((state) => openDispatch(state, region, content)),
         giveAlms: (donationId) => get().commit((state) => donate(state, donationId, content)),
         choosePopemobile: (choice) => get().commit((state) => setPopemobile(state, choice, content)),

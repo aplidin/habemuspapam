@@ -32,7 +32,7 @@ import { useBusy } from '@ui/hooks/useBusy';
 
 const rules = content.governance;
 
-function Meetings({ state }: { state: GameState }) {
+export function Meetings({ state }: { state: GameState }) {
   const summonPrefect = useGameStore((s) => s.summonPrefect);
   const answerPrefect = useGameStore((s) => s.answerPrefect);
   const [answer, setAnswer] = useState<MeetingAnswer | null>(null);
@@ -153,7 +153,7 @@ function Meetings({ state }: { state: GameState }) {
   );
 }
 
-function Wayward({ state }: { state: GameState }) {
+export function Wayward({ state }: { state: GameState }) {
   const correctWayward = useGameStore((s) => s.correctWayward);
   const [choice, setChoice] = useState<Correction | null>(null);
   const [busy, run] = useBusy();
@@ -207,7 +207,7 @@ function Wayward({ state }: { state: GameState }) {
   );
 }
 
-function Fraternity({ state }: { state: GameState }) {
+export function Fraternity({ state }: { state: GameState }) {
   const moveOnFraternity = useGameStore((s) => s.moveOnFraternity);
   const [step, setStep] = useState<FraternityStep | null>(null);
   const [busy, run] = useBusy();

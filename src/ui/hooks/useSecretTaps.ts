@@ -4,8 +4,11 @@ import { useDev } from '@store/devStore';
 const TAPS = 10;
 const WINDOW_MS = 6000;
 
-/** Diez toques seguidos sobre el icono del breviario abren el menú de desarrollo. */
-export function useSecretTaps(): () => void {
+/**
+ * Diez toques seguidos disparan un secreto. Sin argumento, abren el menú de
+ * desarrollo (el letrero del escritorio); con él, lo que se le pase.
+ */
+export function useSecretTaps(onReach?: () => void): () => void {
   const taps = useRef<number[]>([]);
   const setOpen = useDev((s) => s.setOpen);
   return () => {
@@ -13,7 +16,8 @@ export function useSecretTaps(): () => void {
     taps.current = [...taps.current.filter((t) => now - t < WINDOW_MS), now];
     if (taps.current.length >= TAPS) {
       taps.current = [];
-      setOpen(true);
+      if (onReach) onReach();
+      else setOpen(true);
     }
   };
 }

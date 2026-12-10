@@ -8,6 +8,7 @@ import { Button } from '@ui/components/Button';
 import { CharacterSheet } from '@ui/components/CharacterSheet';
 import { ChoiceCard } from '@ui/components/ChoiceCard';
 import { Dossier } from '@ui/components/Dossier';
+import { useConclaveSecret } from '@ui/components/ConclaveSecret';
 import { GameScreen } from '@ui/components/GameScreen';
 import { TallyList } from '@ui/components/TallyList';
 import { fill, plural } from '@ui/format';
@@ -22,6 +23,7 @@ export function ScrutinyScreen() {
   const [choice, setChoice] = useState<string | null>(null);
   const [other, setOther] = useState('');
   const [busy, run] = useBusy();
+  const secret = useConclaveSecret();
   const otherId = useId();
 
   if (!save?.state.player) return null;
@@ -43,6 +45,7 @@ export function ScrutinyScreen() {
   return (
     <GameScreen
       escena="sixtina"
+      alTocarEscena={secret.escena}
       antetitulo={fill(scrutinyTexts.antetitulo, { turno: turn })}
       titulo={scrutinyTexts.titulo}
       proemio={fill(scrutinyTexts.proemio, {
@@ -191,6 +194,7 @@ export function ScrutinyScreen() {
           </Dossier>
         </div>
       </div>
+      {secret.dialogo}
     </GameScreen>
   );
 }

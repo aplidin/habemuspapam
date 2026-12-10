@@ -11,7 +11,7 @@ import { useBusy } from '@ui/hooks/useBusy';
 
 const trend = (sign: number): string => (sign > 0 ? t.tendencia.sube : sign < 0 ? t.tendencia.baja : t.tendencia.igual);
 
-function Opened({ state, region }: { state: GameState; region: RegionId }) {
+export function Opened({ state, region }: { state: GameState; region: RegionId }) {
   const dispatch = dispatchFor(state, region, content);
   const safety = describeLevel(dispatch.seguridad);
   const politics = describeRisk(dispatch.tensionPolitica);

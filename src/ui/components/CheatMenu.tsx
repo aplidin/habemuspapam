@@ -4,15 +4,22 @@ import {
   blessMetrics,
   calmWorld,
   clearTroubles,
+  decipherAll,
   fillPurse,
+  fillTreasury,
   friendlyCollege,
   godMode,
   healPope,
   loyalCuria,
   refillTime,
+  rejuvenate,
+  resetLimits,
   setMetric,
+  summonWayward,
+  wakeFraternity,
 } from '@engine/rules/cheats';
-import { METRIC_IDS, type GameState, type MetricId } from '@engine/types';
+import { METRIC_IDS, SAVE_SCHEMA_VERSION, type GameState, type MetricId } from '@engine/types';
+import { fill } from '@ui/format';
 import { useDev } from '@store/devStore';
 import { useGameStore } from '@store/gameStore';
 import { useBusy } from '@ui/hooks/useBusy';
@@ -24,19 +31,35 @@ type Trick = keyof typeof t.acciones;
 const TRICKS: Record<Trick, (state: GameState) => GameState> = {
   indicadores: blessMetrics,
   salud: healPope,
-  tiempo: (state) => refillTime(state, content),
-  bolsa: (state) => fillPurse(state, content),
   curia: loyalCuria,
   colegio: friendlyCollege,
   mundo: calmWorld,
   lios: clearTroubles,
+  tesoro: (state) => fillTreasury(state, content),
+  bolsa: (state) => fillPurse(state, content),
+  limites: (state) => resetLimits(state, content),
+  despachos: decipherAll,
+  tiempo: (state) => refillTime(state, content),
+  joven: rejuvenate,
+  discolo: summonWayward,
+  fraternidad: (state) => wakeFraternity(state, content),
 };
 
-/** Menú de desarrollo oculto: se abre con diez toques en el icono del breviario. */
+const GROUPS: { id: keyof typeof t.grupos; trucos: Trick[] }[] = [
+  { id: 'favor', trucos: ['indicadores', 'salud', 'curia', 'colegio', 'mundo', 'lios'] },
+  { id: 'hacienda', trucos: ['tesoro', 'bolsa', 'limites', 'despachos'] },
+  { id: 'tiempo', trucos: ['tiempo', 'joven'] },
+  { id: 'provocar', trucos: ['discolo', 'fraternidad'] },
+];
+
+/** Menú de desarrollo oculto: se abre con diez toques en el letrero del escritorio. */
 export function CheatMenu() {
   const { open, godMode: god, setOpen, setGodMode } = useDev();
   const save = useGameStore((s) => s.activeSave);
   const commit = useGameStore((s) => s.commit);
+  const endWeek = useGameStore((s) => s.endWeek);
+  const endQuarter = useGameStore((s) => s.endQuarter);
+  const [copied, setCopied] = useState<'si' | 'no' | null>(null);
   const [values, setValues] = useState<Record<string, number>>({});
   const [done, setDone] = useState(false);
   const [busy, run] = useBusy();
@@ -44,12 +67,17 @@ export function CheatMenu() {
 
   useEffect(() => {
     if (open && metrics) setValues({ ...metrics });
-    if (open) setDone(false);
+    if (open) {
+      setDone(false);
+      setCopied(null);
+    }
     // Solo al abrir: mientras está abierto, los deslizadores mandan.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   if (!save || !metrics) return null;
+  const quarter = save.state.world.act === 'ACT_3_PONTIFICATE';
+  const governing = quarter ? Boolean(save.state.pontificate && !save.state.pontificate.fin && !save.state.pontificate.viaje) : Boolean(save.state.hundredDays);
   const apply = (recipe: (state: GameState) => GameState) =>
     run(async () => {
       await commit(recipe);
@@ -87,14 +115,38 @@ export function CheatMenu() {
         </span>
       </label>
 
-      <h4 className="mt-4 font-titulo text-sm font-bold">{t.trucos}</h4>
-      <div className="mt-2 grid gap-2 sm:grid-cols-2">
-        {(Object.keys(TRICKS) as Trick[]).map((trick) => (
-          <Button key={trick} variant="tinta" disabled={busy} onClick={() => apply(TRICKS[trick])}>
-            {t.acciones[trick]}
-          </Button>
-        ))}
-      </div>
+      {done && (
+        <p role="status" className="mt-3 text-sm font-semibold text-[#2f5a3a]">
+          {t.hecho}
+        </p>
+      )}
+
+      {GROUPS.map((group) => (
+        <section key={group.id}>
+          <h4 className="mt-4 font-titulo text-sm font-bold">{t.grupos[group.id]}</h4>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {group.trucos.map((trick) => (
+              <Button key={trick} variant="tinta" disabled={busy} onClick={() => apply(TRICKS[trick])}>
+                {t.acciones[trick]}
+              </Button>
+            ))}
+            {group.id === 'tiempo' && governing && (
+              <Button
+                variant="tinta"
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    await (quarter ? endQuarter() : endWeek());
+                    setDone(true);
+                  })
+                }
+              >
+                {quarter ? t.cerrarPeriodo.trimestre : t.cerrarPeriodo.semana}
+              </Button>
+            )}
+          </div>
+        </section>
+      ))}
 
       <h4 className="mt-4 font-titulo text-sm font-bold">{t.ajustar}</h4>
       <ul className="mt-1 space-y-2 text-sm">
@@ -124,9 +176,27 @@ export function CheatMenu() {
         >
           {t.aplicar}
         </Button>
-        {done && (
-          <span role="status" className="ml-3 text-sm font-semibold text-[#2f5a3a]">
-            {t.hecho}
+      </div>
+
+      <h4 className="mt-4 font-titulo text-sm font-bold">{t.estado}</h4>
+      <p className="mt-1 break-words font-cifra text-xs text-tinta/80">
+        {fill(t.estadoLinea, { acto: save.state.world.act, turno: save.state.world.turn, semilla: save.state.rngSeed, version: SAVE_SCHEMA_VERSION })}
+      </p>
+      <div className="mt-2">
+        <Button
+          variant="tinta"
+          onClick={() => {
+            const text = JSON.stringify(save, null, 2);
+            const copy = navigator.clipboard?.writeText(text);
+            if (!copy) setCopied('no');
+            else copy.then(() => setCopied('si')).catch(() => setCopied('no'));
+          }}
+        >
+          {t.copiar}
+        </Button>
+        {copied && (
+          <span role="status" className="ml-3 text-sm">
+            {copied === 'si' ? t.copiado : t.sinPortapapeles}
           </span>
         )}
       </div>

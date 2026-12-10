@@ -23,7 +23,12 @@ const euros = (thousands: number): string =>
 const blocks = (n: number): string => (n === 1 ? t.bloques.uno : fill(t.bloques.varios, { n }));
 
 /** Casa Pontificia: donaciones personales, seguridad, salud, vida espiritual y asesores laicos. */
-export function HouseholdModule({ state }: { state: GameState }) {
+export type HouseholdPart = 'bolsa' | 'seguridad' | 'salud' | 'asesores';
+const ALL_PARTS: HouseholdPart[] = ['bolsa', 'seguridad', 'salud', 'asesores'];
+
+/** La Casa Pontificia. `partes` limita qué secciones se muestran. */
+export function HouseholdModule({ state, partes = ALL_PARTS }: { state: GameState; partes?: HouseholdPart[] }) {
+  const show = (part: HouseholdPart) => partes.includes(part);
   const store = useGameStore();
   const [busy, run] = useBusy();
   const house = houseOf(state, content);
@@ -59,127 +64,135 @@ export function HouseholdModule({ state }: { state: GameState }) {
         </p>
       )}
 
-      <Dossier title={t.titulo}>
-        <p className="text-sm leading-relaxed text-tinta/80">{t.nota}</p>
-        <h4 className="mt-4 font-titulo text-sm font-bold">{t.peculio}</h4>
-        <p className="text-sm leading-relaxed">
-          {fill(t.peculioNota, { mes: euros(rules.asignacionSemanal * 4) })}{' '}
-          <span className="font-cifra font-semibold">{fill(t.saldo, { saldo: euros(house.peculio) })}</span>
-        </p>
-        <h4 className="mt-4 font-titulo text-sm font-bold">{t.obras}</h4>
-        <ul className="divide-y divide-tinta/10">
-          {rules.donaciones.map((donation) => {
-            const times = house.donaciones[donation.id] ?? 0;
-            const affordable = canDonate(state, donation.id, content);
-            return (
-              <li key={donation.id} className="py-3 text-sm">
-                <p className="flex items-baseline justify-between gap-3">
-                  <span className="font-titulo font-bold">{donation.titulo}</span>
-                  <span className="shrink-0 text-xs italic text-tinta/70">{donation.anonima ? t.anonima : t.publica}</span>
-                </p>
-                <p className="mt-0.5 leading-relaxed">{donation.texto}</p>
-                {times > 0 && (
-                  <p className="mt-0.5 text-xs italic text-tinta/70">
-                    {times === 1 ? t.repetida.uno : fill(t.repetida.varios, { n: times })}
+      {show('bolsa') && (
+        <Dossier title={t.titulo}>
+          <p className="text-sm leading-relaxed text-tinta/80">{t.nota}</p>
+          <h4 className="mt-4 font-titulo text-sm font-bold">{t.peculio}</h4>
+          <p className="text-sm leading-relaxed">
+            {fill(t.peculioNota, { mes: euros(rules.asignacionSemanal * 4) })}{' '}
+            <span className="font-cifra font-semibold">{fill(t.saldo, { saldo: euros(house.peculio) })}</span>
+          </p>
+          <h4 className="mt-4 font-titulo text-sm font-bold">{t.obras}</h4>
+          <ul className="divide-y divide-tinta/10">
+            {rules.donaciones.map((donation) => {
+              const times = house.donaciones[donation.id] ?? 0;
+              const affordable = canDonate(state, donation.id, content);
+              return (
+                <li key={donation.id} className="py-3 text-sm">
+                  <p className="flex items-baseline justify-between gap-3">
+                    <span className="font-titulo font-bold">{donation.titulo}</span>
+                    <span className="shrink-0 text-xs italic text-tinta/70">{donation.anonima ? t.anonima : t.publica}</span>
                   </p>
-                )}
-                <div className="mt-2">
-                  <Button
-                    variant="tinta"
-                    disabled={!affordable || busy}
-                    aria-label={fill(t.darAria, { coste: euros(donation.coste), titulo: donation.titulo })}
-                    onClick={() => run(() => store.giveAlms(donation.id))}
-                  >
-                    {fill(t.dar, { coste: euros(donation.coste) })}
-                  </Button>
-                  {!affordable && <p className="mt-1 text-xs text-tinta/70">{t.sinFondos}</p>}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </Dossier>
+                  <p className="mt-0.5 leading-relaxed">{donation.texto}</p>
+                  {times > 0 && (
+                    <p className="mt-0.5 text-xs italic text-tinta/70">
+                      {times === 1 ? t.repetida.uno : fill(t.repetida.varios, { n: times })}
+                    </p>
+                  )}
+                  <div className="mt-2">
+                    <Button
+                      variant="tinta"
+                      disabled={!affordable || busy}
+                      aria-label={fill(t.darAria, { coste: euros(donation.coste), titulo: donation.titulo })}
+                      onClick={() => run(() => store.giveAlms(donation.id))}
+                    >
+                      {fill(t.dar, { coste: euros(donation.coste) })}
+                    </Button>
+                    {!affordable && <p className="mt-1 text-xs text-tinta/70">{t.sinFondos}</p>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Dossier>
+      )}
 
-      <Dossier title={t.seguridad} index={1}>
-        <p className="text-sm leading-relaxed text-tinta/80">{t.seguridadNota}</p>
-        <p className="mt-2 text-sm">
-          {t.riesgo} <span className={TONE_CLASS[risk.tono]}>{risk.etiqueta}</span>.
-        </p>
-        <fieldset className="mt-3" disabled={busy}>
-          <legend className="font-titulo text-xs font-bold text-tinta/70">{t.papamovil}</legend>
-          <div className="mt-1 space-y-2">
-            {POPEMOBILES.map((option) => (
-              <ChoiceCard
-                key={option}
-                name="papamovil"
-                value={option}
-                checked={house.papamovil === option}
-                onSelect={() => house.papamovil !== option && run(() => store.choosePopemobile(option))}
-                title={t.papamoviles[option].nombre}
-              >
-                {t.papamoviles[option].nota}
-              </ChoiceCard>
-            ))}
+      {show('seguridad') && (
+        <Dossier title={t.seguridad}>
+          <p className="text-sm leading-relaxed text-tinta/80">{t.seguridadNota}</p>
+          <p className="mt-2 text-sm">
+            {t.riesgo} <span className={TONE_CLASS[risk.tono]}>{risk.etiqueta}</span>.
+          </p>
+          <fieldset className="mt-3" disabled={busy}>
+            <legend className="font-titulo text-xs font-bold text-tinta/70">{t.papamovil}</legend>
+            <div className="mt-1 space-y-2">
+              {POPEMOBILES.map((option) => (
+                <ChoiceCard
+                  key={option}
+                  name="papamovil"
+                  value={option}
+                  checked={house.papamovil === option}
+                  onSelect={() => house.papamovil !== option && run(() => store.choosePopemobile(option))}
+                  title={t.papamoviles[option].nombre}
+                >
+                  {t.papamoviles[option].nota}
+                </ChoiceCard>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="mt-3" disabled={busy}>
+            <legend className="font-titulo text-xs font-bold text-tinta/70">{t.guardia}</legend>
+            <div className="mt-1 space-y-2">
+              {GUARD_LEVELS.map((option) => (
+                <ChoiceCard
+                  key={option}
+                  name="guardia"
+                  value={option}
+                  checked={house.guardia === option}
+                  onSelect={() => house.guardia !== option && run(() => store.chooseGuard(option))}
+                  title={t.guardias[option].nombre}
+                >
+                  {t.guardias[option].nota}
+                </ChoiceCard>
+              ))}
+            </div>
+          </fieldset>
+        </Dossier>
+      )}
+
+      {show('salud') && (
+        <Dossier title={t.salud}>
+          <ul className="divide-y divide-tinta/10">
+            {practice('revision', t.revision, rules.revision.bloques, checkupBlock(state, content), store.seeDoctor)}
+            {CONFESSIONS.map((kind) =>
+              practice(kind, t.confesiones[kind], rules.confesiones[kind].bloques, confessionBlock(state, kind, content), () =>
+                store.goToConfession(kind),
+              ),
+            )}
+            {practice('ejercicios', t.ejercicios, rules.ejercicios.bloques, retreatBlock(state, content), store.makeRetreat)}
+          </ul>
+        </Dossier>
+      )}
+
+      {show('asesores') && (
+        <Dossier title={t.asesores}>
+          <p className="text-sm leading-relaxed text-tinta/80">{t.asesoresNota}</p>
+          <div className="mt-2 space-y-2">
+            {ADVISORS.map((advisor) => {
+              const hired = house.asesores.includes(advisor);
+              return (
+                <label
+                  key={advisor}
+                  className={`flex min-h-[44px] cursor-pointer items-start gap-3 rounded-sm border px-4 py-3 text-sm ${hired ? 'border-purpura bg-purpura/10' : 'border-tinta/20 hover:bg-tinta/5'}`}
+                >
+                  <input
+                    type="checkbox"
+                    className="mt-1 h-4 w-4 accent-[#7A1C24]"
+                    checked={hired}
+                    disabled={busy}
+                    onChange={() => run(() => store.hireAdvisor(advisor))}
+                  />
+                  <span>
+                    <span className="block font-titulo font-bold">{t.asesor[advisor].nombre}</span>
+                    <span className="block leading-relaxed">{t.asesor[advisor].ve}</span>
+                    {hired && <span className="block text-xs italic text-purpura">{t.contratado}</span>}
+                  </span>
+                </label>
+              );
+            })}
           </div>
-        </fieldset>
-        <fieldset className="mt-3" disabled={busy}>
-          <legend className="font-titulo text-xs font-bold text-tinta/70">{t.guardia}</legend>
-          <div className="mt-1 space-y-2">
-            {GUARD_LEVELS.map((option) => (
-              <ChoiceCard
-                key={option}
-                name="guardia"
-                value={option}
-                checked={house.guardia === option}
-                onSelect={() => house.guardia !== option && run(() => store.chooseGuard(option))}
-                title={t.guardias[option].nombre}
-              >
-                {t.guardias[option].nota}
-              </ChoiceCard>
-            ))}
-          </div>
-        </fieldset>
-      </Dossier>
-
-      <Dossier title={t.salud} index={2}>
-        <ul className="divide-y divide-tinta/10">
-          {practice('revision', t.revision, rules.revision.bloques, checkupBlock(state, content), store.seeDoctor)}
-          {CONFESSIONS.map((kind) =>
-            practice(kind, t.confesiones[kind], rules.confesiones[kind].bloques, confessionBlock(state, kind, content), () =>
-              store.goToConfession(kind),
-            ),
-          )}
-          {practice('ejercicios', t.ejercicios, rules.ejercicios.bloques, retreatBlock(state, content), store.makeRetreat)}
-        </ul>
-      </Dossier>
-
-      <Dossier title={t.asesores} index={3}>
-        <p className="text-sm leading-relaxed text-tinta/80">{t.asesoresNota}</p>
-        <div className="mt-2 space-y-2">
-          {ADVISORS.map((advisor) => {
-            const hired = house.asesores.includes(advisor);
-            return (
-              <label
-                key={advisor}
-                className={`flex min-h-[44px] cursor-pointer items-start gap-3 rounded-sm border px-4 py-3 text-sm ${hired ? 'border-purpura bg-purpura/10' : 'border-tinta/20 hover:bg-tinta/5'}`}
-              >
-                <input
-                  type="checkbox"
-                  className="mt-1 h-4 w-4 accent-[#7A1C24]"
-                  checked={hired}
-                  disabled={busy}
-                  onChange={() => run(() => store.hireAdvisor(advisor))}
-                />
-                <span>
-                  <span className="block font-titulo font-bold">{t.asesor[advisor].nombre}</span>
-                  <span className="block leading-relaxed">{t.asesor[advisor].ve}</span>
-                  {hired && <span className="block text-xs italic text-purpura">{t.contratado}</span>}
-                </span>
-              </label>
-            );
-          })}
-        </div>
-      </Dossier>
+        </Dossier>
+      )}
     </div>
   );
 }
