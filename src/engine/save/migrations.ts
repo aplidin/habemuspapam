@@ -131,6 +131,14 @@ const STEPS: Record<number, (save: Bag) => void> = {
   16: (save) => {
     if (isBag(save.state) && isBag(save.state.gobierno) && !isBag(save.state.gobierno.vistos)) save.state.gobierno.vistos = {};
   },
+  // v17 → v18: encargos de los prefectos.
+  17: (save) => {
+    if (!isBag(save.state) || !isBag(save.state.gobierno)) return;
+    const gov = save.state.gobierno;
+    if (!Array.isArray(gov.encargos)) gov.encargos = [];
+    if (!Array.isArray(gov.informes)) gov.informes = [];
+    if (!Array.isArray(gov.recientes)) gov.recientes = [];
+  },
 };
 
 /**

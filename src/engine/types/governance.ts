@@ -55,11 +55,38 @@ export interface GovernanceState {
   fraternidad: FraternityCase | null;
   /** Lo ocurrido en el periodo en curso, para la prensa. */
   sucesos: GovernanceEvent[];
+  /** Propuestas aceptadas que los prefectos están ejecutando. */
+  encargos: Errand[];
+  /** Encargos terminados de los que el Papa aún no se ha dado por enterado. */
+  informes: ErrandReport[];
+  /** Últimas propuestas oídas, para que no se repitan enseguida. */
+  recientes: string[];
   /** Última vez que cada prefecto despachó con el Papa y cómo iba entonces su materia. */
   vistos: Partial<Record<CuriaPost, PrefectSeen>>;
 }
 
 export type DiagnosisBand = 'bajo' | 'medio' | 'alto';
+
+/** Cómo acaba un encargo. */
+export const ERRAND_RESULTS = ['LOGRADO', 'A_MEDIAS', 'MALOGRADO'] as const;
+export type ErrandResult = (typeof ERRAND_RESULTS)[number];
+
+/** Una propuesta aceptada: el prefecto se la lleva y vuelve con el resultado. */
+export interface Errand {
+  puesto: CuriaPost;
+  propuesta: string;
+  /** Turno en que rinde cuentas. */
+  vence: number;
+  /** Cuánto puede dar de sí: repetir una medida rinde menos. */
+  fuerza: number;
+}
+
+export interface ErrandReport {
+  puesto: CuriaPost;
+  propuesta: string;
+  resultado: ErrandResult;
+  turno: number;
+}
 
 export interface PrefectSeen {
   turno: number;

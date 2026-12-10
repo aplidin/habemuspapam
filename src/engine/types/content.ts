@@ -1,5 +1,5 @@
 import type { BudgetLevel, BudgetLine, LedgerKey, Portfolio, Reform } from './economy';
-import type { Correction, FraternityOutcome, FraternityStep, Misconduct } from './governance';
+import type { Correction, DiagnosisBand, FraternityOutcome, FraternityStep, Misconduct } from './governance';
 import type { PapalArms, PapalCrest } from './heraldry';
 import type { Advisor, Confession, GuardLevel, Incident, Popemobile } from './household';
 import type { LanguageId, RegionId } from './common';
@@ -780,6 +780,8 @@ export interface PrefectProposal {
   /** Lo que el propio prefecto admite que puede salir mal. */
   advertencia: string;
   efecto: Effect;
+  /** Cómo debe ir su materia para que la proponga; sin ello, la propone siempre. */
+  cuando?: DiagnosisBand[];
 }
 
 export interface PrefectBrief {
@@ -814,6 +816,22 @@ export interface FraternityStepDef {
 
 export interface GovernanceRules {
   reuniones: {
+    /** Una propuesta aceptada se convierte en un encargo con plazo y resultado incierto. */
+    encargos: {
+      plazo: { semana: number; trimestre: number };
+      /** Peso de la competencia y de la lealtad en la nota del prefecto, de 0 a 100. */
+      pesoCompetencia: number;
+      pesoLealtad: number;
+      /** Nota a partir de la cual empieza a ser probable el éxito, y lo que hace falta sumar para asegurarlo. */
+      logrado: { desde: number; tramo: number; minimo: number; maximo: number; factor: number };
+      /** Nota por debajo de la cual empieza a ser probable el fracaso. */
+      malogrado: { hasta: number; tramo: number; minimo: number; maximo: number; factor: number; lealtad: number };
+      aMedias: number;
+      /** Propuestas recientes que no se repiten. */
+      memoria: number;
+      /** Informes sin leer que se conservan. */
+      informes: number;
+    };
     /** Cuándo escribe un prefecto al Papa para pedir audiencia. */
     correo: {
       /** Periodos que calla tras haber despachado. */

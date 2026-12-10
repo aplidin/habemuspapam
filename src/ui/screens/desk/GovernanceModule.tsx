@@ -6,6 +6,8 @@ import {
   canReason,
   currentProposal,
   diagnosisBand,
+  errandOdds,
+  errandTerm,
   fraternityBlock,
   govOf,
   isBiased,
@@ -18,6 +20,7 @@ import {
   FRATERNITY_STEPS,
   MEETING_ANSWERS,
   type Correction,
+  type CuriaPost,
   type FraternityStep,
   type GameState,
   type MeetingAnswer,
@@ -35,6 +38,7 @@ const rules = content.governance;
 export function Meetings({ state }: { state: GameState }) {
   const summonPrefect = useGameStore((s) => s.summonPrefect);
   const answerPrefect = useGameStore((s) => s.answerPrefect);
+  const archiveReport = useGameStore((s) => s.archiveReport);
   const [answer, setAnswer] = useState<MeetingAnswer | null>(null);
   const [busy, run] = useBusy();
   const gov = govOf(state);
@@ -45,7 +49,10 @@ export function Meetings({ state }: { state: GameState }) {
     const seat = state.world.curiaAppointments[meeting.puesto];
     const brief = rules.prefectos[meeting.puesto];
     const skill = describeLevel(seat.competencia);
-    const outcome = seat.competencia >= 70 ? t.resultado.alto : seat.competencia >= 45 ? t.resultado.medio : t.resultado.bajo;
+    const odds = errandOdds(state, meeting.puesto, content);
+    const outcome = odds.logrado >= 0.6 ? t.resultado.alto : odds.malogrado >= 0.25 ? t.resultado.bajo : t.resultado.medio;
+    const term = errandTerm(state, content);
+    const quarter = state.world.act === 'ACT_3_PONTIFICATE';
     const reasoned = canReason(state, meeting.puesto, content);
     const biased = isBiased(state, meeting.puesto, content);
     return (
@@ -69,7 +76,7 @@ export function Meetings({ state }: { state: GameState }) {
           </div>
         </dl>
         <p className="mt-3 text-sm">
-          {fill(t.competencia, { nivel: skill.etiqueta, resultado: outcome })}
+          {fill(t.competencia, { nivel: skill.etiqueta, resultado: outcome })} {fill(t.plazo[quarter ? 'trimestre' : 'semana'], { n: term })}
         </p>
         {(gov.aceptadas[proposal.id] ?? 0) > 0 && <p className="mt-1 text-sm italic text-tinta/75">{t.repetida}</p>}
         {biased && (
@@ -118,9 +125,48 @@ export function Meetings({ state }: { state: GameState }) {
     );
   }
 
+  const quarter = state.world.act === 'ACT_3_PONTIFICATE';
+  const titleOf = (post: CuriaPost, id: string) => rules.prefectos[post].propuestas.find((p) => p.id === id)?.titulo ?? '';
+
   return (
     <Dossier title={t.reuniones}>
       <p className="text-sm leading-relaxed text-tinta/80">{t.reunionesNota}</p>
+      {gov.informes.length > 0 && (
+        <section className="mt-3 rounded-sm border border-oro/60 bg-oro/10 p-3">
+          <h4 className="font-titulo text-sm font-bold">{t.informes}</h4>
+          <ul className="mt-1 divide-y divide-tinta/10 text-sm">
+            {gov.informes.map((report) => (
+              <li key={`${report.puesto}-${report.propuesta}-${report.turno}`} className="py-2">
+                <p className="font-semibold">
+                  {curiaPostLabels[report.puesto]}: «{titleOf(report.puesto, report.propuesta)}»
+                </p>
+                <p className={report.resultado === 'MALOGRADO' ? 'text-purpura' : ''}>{t.resultados[report.resultado]}</p>
+                <div className="mt-1">
+                  <Button variant="tinta" disabled={busy} onClick={() => run(() => archiveReport(report.puesto, report.propuesta))}>
+                    {t.enterado}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {gov.encargos.length > 0 && (
+        <section className="mt-3">
+          <h4 className="font-titulo text-sm font-bold">{t.encargos}</h4>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+            {gov.encargos.map((errand) => (
+              <li key={`${errand.puesto}-${errand.propuesta}`}>
+                {fill(t.encargo[quarter ? 'trimestre' : 'semana'], {
+                  puesto: curiaPostLabels[errand.puesto],
+                  titulo: titleOf(errand.puesto, errand.propuesta),
+                  n: errand.vence,
+                })}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {gov.sinReunion > 0 && (
         <p role="status" className="mt-2 text-sm font-semibold text-[#8a5a12]">
           {gov.sinReunion === 1 ? t.ignorados.uno : fill(t.ignorados.varios, { n: gov.sinReunion })}

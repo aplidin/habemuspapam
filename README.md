@@ -240,3 +240,9 @@ Diplomacia directa con el poder civil (`src/engine/rules/phone.ts`, cifras y fic
 ## Cuándo escribe un prefecto
 
 Los prefectos ya no piden audiencia todos los periodos. `src/engine/rules/prefects.ts` decide si uno tiene motivo: un suceso en su materia (escándalo o déficit para Economía, una llamada mal resuelta para la Secretaría de Estado, la fraternidad para Doctrina, un cardenal díscolo para Obispos, el hundimiento de las vocaciones para Evangelización), un cambio de signo en su indicador desde el último despacho, o demasiado tiempo sin ser recibido. Tras despachar calla unos periodos y no vuelve a escribir por el mismo suceso. El asunto y la primera línea del correo se redactan a partir de ese motivo. Desde la silla se le puede seguir llamando cuando se quiera. Versión del guardado: 17.
+
+## Encargos de los prefectos
+
+Aceptar la propuesta de un prefecto ya no la aplica al instante: se convierte en un encargo (`src/engine/rules/governance.ts`). El prefecto queda ocupado, rinde cuentas a las dos semanas (o al trimestre siguiente) y el resultado depende de su competencia y su lealtad: logrado (efecto reforzado), a medias (algo más de la mitad) o malogrado (solo quedan los costes, los que él mismo advertía, y pierde lealtad). El informe llega al correo y a la silla, y se archiva con «Enterado».
+
+Cada prefecto tiene cinco propuestas en `src/data/governance.ts`. Algunas solo las plantea si su materia va mal o va bien (`cuando`), y no repite las cuatro últimas que el Papa ha oído. Versión del guardado: 18.

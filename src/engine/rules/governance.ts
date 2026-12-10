@@ -33,6 +33,9 @@ export function govOf(state: GameState): GovernanceState {
       discolo: null,
       fraternidad: null,
       sucesos: [],
+      encargos: [],
+      informes: [],
+      recientes: [],
       vistos: {},
     }
   );
@@ -43,12 +46,13 @@ const note = (gov: GovernanceState, event: GovernanceEvent): GovernanceState => 
 
 /* ---------- Reuniones con prefectos ---------- */
 
-export type MeetingBlock = 'VACANTE' | 'YA_RECIBIDO' | 'EN_SALA' | 'SIN_TIEMPO';
+export type MeetingBlock = 'VACANTE' | 'DE_ENCARGO' | 'YA_RECIBIDO' | 'EN_SALA' | 'SIN_TIEMPO';
 
 export function meetingBlock(state: GameState, post: CuriaPost): MeetingBlock | null {
   const gov = govOf(state);
   if (state.world.curiaAppointments[post].estatus === 'VACANTE') return 'VACANTE';
   if (gov.reunion) return 'EN_SALA';
+  if (gov.encargos.some((e) => e.puesto === post)) return 'DE_ENCARGO';
   if (gov.reunidos.includes(post)) return 'YA_RECIBIDO';
   if (blocksLeft(state) < 1) return 'SIN_TIEMPO';
   return null;
@@ -62,7 +66,13 @@ export function diagnosisBand(state: GameState, post: CuriaPost, content: GameCo
 
 export function conveneMeeting(state: GameState, post: CuriaPost, content: GameContent, asunto: string | null = null): GameState {
   if (meetingBlock(state, post)) throw new Error('Ese prefecto no puede ser recibido ahora.');
-  const proposals = content.governance.prefectos[post].propuestas;
+  // Propone lo que pide el momento y no repite lo que el Papa acaba de oír.
+  const all = content.governance.prefectos[post].propuestas;
+  const band = diagnosisBand(state, post, content);
+  const recent = govOf(state).recientes;
+  const fitting = all.filter((p) => !p.cuando || p.cuando.includes(band));
+  const fresh = fitting.filter((p) => !recent.includes(p.id));
+  const proposals = fresh.length > 0 ? fresh : fitting.length > 0 ? fitting : all;
   const rng = createRng(state.rngSeed, 11000 + state.world.turn * 5 + CURIA_POSTS.indexOf(post));
   const proposal = proposals[Math.floor(rng() * proposals.length)] ?? proposals[0];
   if (!proposal) throw new Error('El prefecto no trae nada que proponer.');
@@ -89,16 +99,38 @@ export function canReason(state: GameState, post: CuriaPost, content: GameConten
   return (state.player?.atributos[attribute] ?? 0) >= content.governance.reuniones.talentoParaRazonar;
 }
 
-/**
- * Fuerza con que saldrá la propuesta que hay sobre la mesa: un prefecto competente
- * la afina, uno mediocre la malogra, y una medida ya aplicada rinde cada vez menos.
- */
-export function proposalStrength(state: GameState, content: GameContent): number {
-  const gov = govOf(state);
-  const proposal = currentProposal(state, content);
-  if (!gov.reunion || !proposal) return 0;
-  const seat = state.world.curiaAppointments[gov.reunion.puesto];
-  return (0.6 + (seat.competencia / 100) * 0.7) / (1 + (gov.aceptadas[proposal.id] ?? 0));
+/** Periodos que tarda un prefecto en rendir cuentas de un encargo. */
+export function errandTerm(state: GameState, content: GameContent): number {
+  const { plazo } = content.governance.reuniones.encargos;
+  return state.world.act === 'ACT_3_PONTIFICATE' ? plazo.trimestre : plazo.semana;
+}
+
+/** Probabilidad de que ese prefecto saque adelante un encargo, y de que lo malogre. */
+export function errandOdds(state: GameState, post: CuriaPost, content: GameContent): { logrado: number; malogrado: number } {
+  const rules = content.governance.reuniones.encargos;
+  const seat = state.world.curiaAppointments[post];
+  if (seat.estatus === 'VACANTE') return { logrado: 0, malogrado: 1 };
+  const score = seat.competencia * rules.pesoCompetencia + seat.lealtad * rules.pesoLealtad;
+  const within = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+  return {
+    logrado: within((score - rules.logrado.desde) / rules.logrado.tramo, rules.logrado.minimo, rules.logrado.maximo),
+    malogrado: within((rules.malogrado.hasta - score) / rules.malogrado.tramo, rules.malogrado.minimo, rules.malogrado.maximo),
+  };
+}
+
+/** Lo que una medida tiene de coste: es lo único que queda cuando se malogra. */
+export function downside(effect: Effect): Effect {
+  const harm: Effect = {};
+  const metrics = Object.entries(effect.metrics ?? {}).filter(([id, n]) => (id === 'riesgoFiltracionVatileaks' ? n > 0 : n < 0));
+  if (metrics.length > 0) harm.metrics = Object.fromEntries(metrics);
+  const blocs = Object.entries(effect.bloques ?? {}).filter(([, n]) => n < 0);
+  if (blocs.length > 0) harm.bloques = Object.fromEntries(blocs);
+  for (const [region, change] of Object.entries(effect.regiones ?? {})) {
+    const bad = Object.entries(change ?? {}).filter(([key, n]) => (key === 'tensionDoctrinal' ? (n ?? 0) > 0 : (n ?? 0) < 0));
+    if (bad.length > 0) harm.regiones = { ...harm.regiones, [region]: Object.fromEntries(bad) };
+  }
+  if ((effect.curiaLealtad ?? 0) < 0) harm.curiaLealtad = effect.curiaLealtad as number;
+  return harm;
 }
 
 function loyalty(state: GameState, post: CuriaPost, change: number): GameState {
@@ -119,16 +151,64 @@ function resolveMeeting(state: GameState, answer: MeetingAnswer, content: GameCo
   if (!meeting || !proposal) throw new Error('No hay ningún prefecto esperando respuesta.');
   const rules = content.governance.reuniones;
   const effects: Effect[] = [];
-  if (answer === 'ACEPTAR') {
-    // Un prefecto competente afina su propuesta; uno mediocre la malogra en parte.
-    effects.push(scaleEffect(proposal.efecto, proposalStrength(state, content)));
-    if (isBiased(state, meeting.puesto, content)) effects.push(rules.costeSesgo);
-  }
+  // Aceptar no cambia nada todavía: el prefecto se lleva el encargo y vuelve con el resultado.
+  if (answer === 'ACEPTAR' && isBiased(state, meeting.puesto, content)) effects.push(rules.costeSesgo);
   if (answer === 'DESOIR') effects.push({ metrics: { cohesionCurial: rules.cohesionPorDesoir } });
   const applied = loyalty(applyEffects(state, effects), meeting.puesto, rules.lealtad[answer]);
   const aceptadas =
     answer === 'ACEPTAR' ? { ...gov.aceptadas, [proposal.id]: (gov.aceptadas[proposal.id] ?? 0) + 1 } : gov.aceptadas;
-  return withGov(applied, { ...gov, reunion: null, reunidos: [...gov.reunidos, meeting.puesto], aceptadas });
+  const encargos =
+    answer === 'ACEPTAR'
+      ? [
+          ...gov.encargos,
+          {
+            puesto: meeting.puesto,
+            propuesta: proposal.id,
+            vence: state.world.turn + errandTerm(state, content),
+            fuerza: 1 / (1 + (gov.aceptadas[proposal.id] ?? 0)),
+          },
+        ]
+      : gov.encargos;
+  const recientes = [...gov.recientes.filter((id) => id !== proposal.id), proposal.id].slice(-rules.encargos.memoria);
+  return withGov(applied, { ...gov, reunion: null, reunidos: [...gov.reunidos, meeting.puesto], aceptadas, encargos, recientes });
+}
+
+/** Los encargos que vencen rinden cuentas: logrados, a medias o malogrados. */
+function settleErrands(state: GameState, rng: () => number, content: GameContent): GameState {
+  const rules = content.governance.reuniones.encargos;
+  const turn = state.world.turn;
+  let next = state;
+  for (const errand of govOf(state).encargos.filter((e) => e.vence <= turn)) {
+    const proposal = content.governance.prefectos[errand.puesto].propuestas.find((p) => p.id === errand.propuesta);
+    const odds = errandOdds(next, errand.puesto, content);
+    const roll = rng();
+    const resultado = roll < odds.logrado ? 'LOGRADO' : roll > 1 - odds.malogrado ? 'MALOGRADO' : 'A_MEDIAS';
+    if (proposal) {
+      const effect =
+        resultado === 'MALOGRADO'
+          ? scaleEffect(downside(proposal.efecto), rules.malogrado.factor)
+          : scaleEffect(proposal.efecto, errand.fuerza * (resultado === 'LOGRADO' ? rules.logrado.factor : rules.aMedias));
+      next = applyEffects(next, [effect]);
+    }
+    if (resultado === 'MALOGRADO' && next.world.curiaAppointments[errand.puesto].estatus !== 'VACANTE') {
+      next = loyalty(next, errand.puesto, rules.malogrado.lealtad);
+    }
+    const gov = govOf(next);
+    next = withGov(next, {
+      ...gov,
+      informes: [...gov.informes, { puesto: errand.puesto, propuesta: errand.propuesta, resultado, turno: turn } as const].slice(-rules.informes),
+    });
+  }
+  const gov = govOf(next);
+  return withGov(next, { ...gov, encargos: gov.encargos.filter((e) => e.vence > turn) });
+}
+
+/** El Papa se da por enterado de un informe y lo archiva. */
+export function fileReport(state: GameState, puesto: CuriaPost, propuesta: string): GameState {
+  const gov = govOf(state);
+  const index = gov.informes.findIndex((r) => r.puesto === puesto && r.propuesta === propuesta);
+  if (index < 0) return state;
+  return withGov(state, { ...gov, informes: gov.informes.filter((_, i) => i !== index) });
 }
 
 export function answerMeeting(state: GameState, answer: MeetingAnswer, content: GameContent): GameState {
@@ -251,6 +331,9 @@ export function settleGovernance(before: GameState, after: GameState, content: G
   for (const post of CURIA_POSTS) vistos[post] ??= { turno: turn, tramo: diagnosisBand(state, post, content) };
   gov = { ...govOf(state), reunidos: [], sinReunion: ignored, vistos };
   state = withGov(state, gov);
+
+  state = settleErrands(state, rng, content);
+  gov = govOf(state);
 
   // El díscolo al que nadie respondió se sale con la suya.
   if (gov.discolo) {

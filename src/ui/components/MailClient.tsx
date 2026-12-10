@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, Lock, Mail, Newspaper, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { content, curiaPostLabels, leaderDossiers, mailTexts as t, metricLabels, osservatoreTexts, pontTexts, regionLabels } from '@data/index';
+import { content, curiaPostLabels, governanceTexts, leaderDossiers, mailTexts as t, metricLabels, osservatoreTexts, pontTexts, regionLabels } from '@data/index';
 import { currentProposal, diagnosisBand, govOf, waywardCardinal } from '@engine/rules/governance';
 import { inboxOf, type MailItem } from '@engine/rules/inbox';
 import { dispatchesLeft, infoOf } from '@engine/rules/info';
@@ -97,6 +97,16 @@ function lineOf(state: GameState, item: MailItem): Line {
         avatar: seal(<HolySeeEmblem className="h-7 w-7" />),
       };
     }
+    case 'INFORME': {
+      const seat = state.world.curiaAppointments[item.puesto];
+      const proposal = content.governance.prefectos[item.puesto].propuestas.find((p) => p.id === item.propuesta);
+      return {
+        remitente: `${seat.titularNombre ?? t.remitentes.vacante} · ${curiaPostLabels[item.puesto]}`,
+        asunto: fill(t.asuntos.informe[item.resultado], { titulo: proposal?.titulo ?? '' }),
+        avance: governanceTexts.resultados[item.resultado],
+        avatar: seal(<HolySeeEmblem className="h-7 w-7" />),
+      };
+    }
     case 'DESPACHO': {
       const region = regionLabels[item.region].nombre;
       return {
@@ -124,6 +134,7 @@ function lineOf(state: GameState, item: MailItem): Line {
 function Body({ state, item, asunto }: { state: GameState; item: MailItem; asunto?: ReactNode }) {
   const summonPrefect = useGameStore((s) => s.summonPrefect);
   const decipherDispatch = useGameStore((s) => s.decipherDispatch);
+  const archiveReport = useGameStore((s) => s.archiveReport);
   const [busy, run] = useBusy();
   switch (item.tipo) {
     case 'DISCOLO':
@@ -134,6 +145,24 @@ function Body({ state, item, asunto }: { state: GameState; item: MailItem; asunt
       return <>{asunto}</>;
     case 'DIARIO':
       return <OsservatoreModule state={state} />;
+    case 'INFORME': {
+      const proposal = content.governance.prefectos[item.puesto].propuestas.find((p) => p.id === item.propuesta);
+      return (
+        <div className="text-sm leading-relaxed">
+          <p>{t.audiencia.saludo}</p>
+          <p className="mt-2">
+            <span className="font-titulo font-bold">{proposal?.titulo}. </span>
+            {governanceTexts.resultados[item.resultado]}
+          </p>
+          {item.resultado === 'MALOGRADO' && proposal && <p className="mt-2 italic">«{proposal.advertencia}»</p>}
+          <div className="mt-4">
+            <Button block disabled={busy} onClick={() => run(() => archiveReport(item.puesto, item.propuesta))}>
+              {governanceTexts.enterado}
+            </Button>
+          </div>
+        </div>
+      );
+    }
     case 'PREFECTO': {
       if (item.enSala) return <Meetings state={state} />;
       const brief = content.governance.prefectos[item.puesto];

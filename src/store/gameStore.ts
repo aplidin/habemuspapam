@@ -20,7 +20,7 @@ import { seatPlayer } from '@engine/rules/character';
 import { godMode } from '@engine/rules/cheats';
 import { answerCall, placeCall } from '@engine/rules/phone';
 import { useDev } from './devStore';
-import { actOnFraternity, answerMeeting, correctCardinal } from '@engine/rules/governance';
+import { actOnFraternity, answerMeeting, correctCardinal, fileReport } from '@engine/rules/governance';
 import { receivePrefect } from '@engine/rules/prefects';
 import {
   confess,
@@ -144,6 +144,7 @@ interface GameStore {
   choosePortfolio: (portfolio: Portfolio) => Promise<void>;
   switchReform: (reform: Reform) => Promise<void>;
   callLeader: (pais: string, stance: PhoneStance) => Promise<void>;
+  archiveReport: (puesto: CuriaPost, propuesta: string) => Promise<void>;
   pickUpPhone: (stance: PhoneStance) => Promise<void>;
   takeCredit: () => Promise<void>;
   repayCredit: () => Promise<void>;
@@ -330,6 +331,7 @@ export const useGameStore = create<GameStore>()(
         setBudget: (line, level) => get().commit((state) => setBudgetLine(state, line, level, content)),
         choosePortfolio: (portfolio) => get().commit((state) => setPortfolio(state, portfolio, content)),
         switchReform: (reform) => get().commit((state) => toggleReform(state, reform, content)),
+        archiveReport: (puesto, propuesta) => get().commit((state) => fileReport(state, puesto, propuesta)),
         callLeader: (pais, stance) => get().commit((state) => placeCall(state, pais, stance, content)),
         pickUpPhone: (stance) => get().commit((state) => answerCall(state, stance, content)),
         takeCredit: () => get().commit((state) => borrow(state, content)),

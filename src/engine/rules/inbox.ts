@@ -1,5 +1,5 @@
 import type { GameContent } from '../types/content';
-import { CURIA_POSTS, REGION_IDS, type CuriaPost, type GameState, type PrefectMotive, type RegionId } from '../types';
+import { CURIA_POSTS, REGION_IDS, type CuriaPost, type ErrandResult, type GameState, type PrefectMotive, type RegionId } from '../types';
 import { govOf, meetingBlock } from './governance';
 import { dispatchesLeft, infoOf, isInformed } from './info';
 import { prefectMotive } from './prefects';
@@ -11,6 +11,7 @@ export type MailItem =
   | { id: string; tipo: 'ASUNTO'; urgente: true; pendiente: true; plantilla: string }
   | { id: string; tipo: 'PREFECTO'; urgente: boolean; pendiente: true; puesto: CuriaPost; enSala: boolean; motivo: PrefectMotive | null }
   | { id: string; tipo: 'DESPACHO'; urgente: false; pendiente: boolean; region: RegionId; cifrado: boolean }
+  | { id: string; tipo: 'INFORME'; urgente: boolean; pendiente: true; puesto: CuriaPost; propuesta: string; resultado: ErrandResult }
   | { id: string; tipo: 'DIARIO'; urgente: false; pendiente: false };
 
 /**
@@ -34,6 +35,18 @@ export function inboxOf(state: GameState, content: GameContent): MailItem[] {
       tipo: 'FRATERNIDAD',
       urgente: waiting && gov.fraternidad.rebeldia >= content.governance.fraternidad.umbralUrgente,
       pendiente: waiting,
+    });
+  }
+
+  for (const report of gov.informes) {
+    mail.push({
+      id: `informe:${report.puesto}:${report.propuesta}:${report.turno}`,
+      tipo: 'INFORME',
+      urgente: report.resultado === 'MALOGRADO',
+      pendiente: true,
+      puesto: report.puesto,
+      propuesta: report.propuesta,
+      resultado: report.resultado,
     });
   }
 

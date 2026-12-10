@@ -7,6 +7,11 @@ import {
   canReason,
   conveneMeeting,
   correctCardinal,
+  currentProposal,
+  diagnosisBand,
+  downside,
+  errandOdds,
+  fileReport,
   fraternityBlock,
   govOf,
   meetingBlock,
@@ -14,7 +19,7 @@ import {
 import { infoOf } from '../src/engine/rules/info';
 import { closeQuarter } from '../src/engine/rules/pontificate';
 import { createSave, migrateSave, validateSaveGame } from '../src/engine/save';
-import type { FraternityCase, GameState, GovernanceState } from '../src/engine/types';
+import { CURIA_POSTS, type FraternityCase, type GameState, type GovernanceState } from '../src/engine/types';
 import { pontiffState, popeState } from './helpers';
 
 const desk = (): GameState => openDesk(popeState(11, false), content);
@@ -33,16 +38,19 @@ describe('reuniones con prefectos', () => {
     expect(meetingBlock(met, 'OBISPOS')).toBe('EN_SALA');
   });
 
-  it('aceptar aplica la propuesta y gana su lealtad; desoír la pierde y hiere a la Curia', () => {
+  it('aceptar se lo encarga y gana su lealtad; desoír la pierde y hiere a la Curia', () => {
     const met = conveneMeeting(desk(), 'ECONOMIA', content);
     const before = met.world.curiaAppointments.ECONOMIA.lealtad;
     const yes = answerMeeting(met, 'ACEPTAR', content);
     const no = answerMeeting(met, 'DESOIR', content);
     expect(yes.world.curiaAppointments.ECONOMIA.lealtad).toBeGreaterThan(before);
-    expect(yes.world.metrics.finanzasObolo).toBeGreaterThan(met.world.metrics.finanzasObolo);
+    // Aceptar no cambia nada todavía: queda como encargo y el prefecto, ocupado.
+    expect(yes.world.metrics.finanzasObolo).toBe(met.world.metrics.finanzasObolo);
+    expect(govOf(yes).encargos).toHaveLength(1);
+    expect(govOf(no).encargos).toHaveLength(0);
     expect(no.world.curiaAppointments.ECONOMIA.lealtad).toBeLessThan(before);
     expect(no.world.metrics.cohesionCurial).toBeLessThan(met.world.metrics.cohesionCurial);
-    expect(meetingBlock(yes, 'ECONOMIA')).toBe('YA_RECIBIDO');
+    expect(meetingBlock(yes, 'ECONOMIA')).toBe('DE_ENCARGO');
   });
 
   it('solo se rebate con criterio si se domina la materia', () => {
@@ -168,19 +176,125 @@ describe('guardado con gobierno', () => {
 });
 
 describe('propuestas repetidas', () => {
-  it('aplicar dos veces la misma medida rinde menos la segunda', () => {
+  it('encargar dos veces la misma medida rinde menos la segunda', () => {
     const start = desk();
-    const gain = (state: GameState): number => {
+    const force = (state: GameState): number => {
       const met = withGov(state, { reunion: { puesto: 'ECONOMIA', propuesta: 'pensiones' } });
-      return answerMeeting(met, 'ACEPTAR', content).world.metrics.finanzasObolo - met.world.metrics.finanzasObolo;
+      return govOf(answerMeeting(met, 'ACEPTAR', content)).encargos[0]?.fuerza ?? 0;
     };
-    const once = withGov(start, { aceptadas: { pensiones: 1 } });
-    expect(gain(once)).toBeLessThan(gain(start));
+    expect(force(withGov(start, { aceptadas: { pensiones: 1 } }))).toBeLessThan(force(start));
   });
 
   it('recibir a un prefecto sostiene la cohesión al cerrar', () => {
     const reasonable = { ...content, governance: { ...content.governance, reuniones: { ...content.governance.reuniones, talentoParaRazonar: 0 } } };
     const met = answerMeeting(conveneMeeting(desk(), 'OBISPOS', content), 'RAZONAR', reasonable);
     expect(closeWeek(met, content).world.metrics.cohesionCurial).toBeGreaterThan(closeWeek(desk(), content).world.metrics.cohesionCurial);
+  });
+});
+
+describe('encargos de los prefectos', () => {
+  const seat = (state: GameState, competencia: number, lealtad: number): GameState => ({
+    ...state,
+    world: {
+      ...state.world,
+      curiaAppointments: { ...state.world.curiaAppointments, ECONOMIA: { ...state.world.curiaAppointments.ECONOMIA, competencia, lealtad } },
+    },
+  });
+  const errand = (state: GameState): GameState =>
+    withGov(state, { encargos: [{ puesto: 'ECONOMIA', propuesta: 'pensiones', vence: state.world.turn + 1, fuerza: 1 }] });
+  const outcomes = (competencia: number, lealtad: number): Record<string, number> => {
+    const tally: Record<string, number> = { LOGRADO: 0, A_MEDIAS: 0, MALOGRADO: 0 };
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const start = errand(seat(openDesk(popeState(seed, false), content), competencia, lealtad));
+      const report = govOf(closeWeek(start, content)).informes[0];
+      if (report) tally[report.resultado] = (tally[report.resultado] ?? 0) + 1;
+    }
+    return tally;
+  };
+
+  it('vence a su plazo, deja informe y libera al prefecto', () => {
+    const accepted = answerMeeting(withGov(desk(), { reunion: { puesto: 'ECONOMIA', propuesta: 'pensiones' } }), 'ACEPTAR', content);
+    const one = closeWeek(accepted, content);
+    expect(govOf(one).encargos).toHaveLength(1);
+    expect(govOf(one).informes).toHaveLength(0);
+    const two = closeWeek(one, content);
+    expect(govOf(two).encargos).toHaveLength(0);
+    expect(govOf(two).informes).toHaveLength(1);
+    expect(meetingBlock(two, 'ECONOMIA')).not.toBe('DE_ENCARGO');
+    expect(govOf(fileReport(two, 'ECONOMIA', 'pensiones')).informes).toHaveLength(0);
+  });
+
+  it('un prefecto capaz y leal suele lograrlo; uno torpe y desleal suele malograrlo', () => {
+    const good = outcomes(95, 90);
+    const bad = outcomes(15, 15);
+    expect(good.LOGRADO).toBeGreaterThan(40);
+    expect(good.LOGRADO).toBeGreaterThan(bad.LOGRADO ?? 0);
+    expect(bad.MALOGRADO).toBeGreaterThan(good.MALOGRADO ?? 0);
+    expect(bad.MALOGRADO).toBeGreaterThan(15);
+  });
+
+  it('errandOdds y downside dicen lo que prometen', () => {
+    const base = desk();
+    expect(errandOdds(seat(base, 95, 90), 'ECONOMIA', content).logrado).toBeGreaterThan(errandOdds(seat(base, 30, 30), 'ECONOMIA', content).logrado);
+    const harm = downside({
+      metrics: { finanzasObolo: 6, cohesionCurial: -4, riesgoFiltracionVatileaks: 3 },
+      bloques: { CURIAL: 2, SINODAL: -2 },
+      regiones: { CCEE_EUROPA: { tensionDoctrinal: 3, vitalidadVocacional: 2 } },
+      curiaLealtad: -1,
+    });
+    expect(harm).toEqual({
+      metrics: { cohesionCurial: -4, riesgoFiltracionVatileaks: 3 },
+      bloques: { SINODAL: -2 },
+      regiones: { CCEE_EUROPA: { tensionDoctrinal: 3 } },
+      curiaLealtad: -1,
+    });
+  });
+
+  it('malogrado deja solo los costes y enfría al prefecto', () => {
+    const start = errand(seat(desk(), 5, 5));
+    let found = false;
+    for (let seed = 1; seed <= 40 && !found; seed += 1) {
+      const state = { ...start, rngSeed: seed };
+      const control = closeWeek(withGov(state, { encargos: [] }), content);
+      const after = closeWeek(state, content);
+      if (govOf(after).informes[0]?.resultado !== 'MALOGRADO') continue;
+      found = true;
+      expect(after.world.metrics.finanzasObolo).toBeLessThanOrEqual(control.world.metrics.finanzasObolo);
+      expect(after.world.metrics.cohesionCurial).toBeLessThan(control.world.metrics.cohesionCurial);
+      expect(after.world.curiaAppointments.ECONOMIA.lealtad).toBeLessThan(control.world.curiaAppointments.ECONOMIA.lealtad);
+    }
+    expect(found).toBe(true);
+  });
+});
+
+describe('propuestas variadas', () => {
+  it('cada prefecto tiene cinco propuestas con identificador único', () => {
+    const ids = new Set<string>();
+    for (const post of CURIA_POSTS) {
+      const list = content.governance.prefectos[post].propuestas;
+      expect(list).toHaveLength(5);
+      for (const p of list) {
+        expect(ids.has(p.id)).toBe(false);
+        ids.add(p.id);
+      }
+    }
+  });
+
+  it('no repite lo que el Papa acaba de oír y respeta el momento', () => {
+    for (const post of CURIA_POSTS) {
+      let state = desk();
+      const heard: string[] = [];
+      for (let i = 0; i < 4; i += 1) {
+        const met = conveneMeeting(withGov(state, { reunidos: [] }), post, content);
+        const proposal = currentProposal(met, content);
+        if (!proposal) throw new Error('sin propuesta');
+        const band = diagnosisBand(met, post, content);
+        expect(!proposal.cuando || proposal.cuando.includes(band)).toBe(true);
+        heard.push(proposal.id);
+        state = { ...answerMeeting(met, 'RAZONAR', { ...content, governance: { ...content.governance, reuniones: { ...content.governance.reuniones, talentoParaRazonar: 0 } } }), world: { ...met.world, turn: met.world.turn + 1 } };
+        state = { ...state, hundredDays: state.hundredDays ? { ...state.hundredDays, bloques: 5 } : state.hundredDays };
+      }
+      expect(new Set(heard.slice(0, 3)).size).toBe(3);
+    }
   });
 });

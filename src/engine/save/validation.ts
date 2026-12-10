@@ -32,6 +32,7 @@ import {
   GOVERNANCE_EVENTS,
   MISCONDUCTS,
   CALL_RESULTS,
+  ERRAND_RESULTS,
   PORTFOLIOS,
   REFORMS,
   PRESS_EDITORIALS,
@@ -210,6 +211,23 @@ function inspectGovernance(v: Inspector, value: unknown, path: string): void {
   }
   v.array(gov.reunidos, `${path}.reunidos`)?.forEach((post, i) => v.oneOf(post, `${path}.reunidos[${i}]`, CURIA_POSTS));
   v.number(gov.sinReunion, `${path}.sinReunion`, 0, 1000, true);
+  v.array(gov.encargos, `${path}.encargos`)?.forEach((item, i) => {
+    const errand = v.object(item, `${path}.encargos[${i}]`);
+    if (!errand) return;
+    v.oneOf(errand.puesto, `${path}.encargos[${i}].puesto`, CURIA_POSTS);
+    v.text(errand.propuesta, `${path}.encargos[${i}].propuesta`, 60);
+    v.number(errand.vence, `${path}.encargos[${i}].vence`, 0, 100000, true);
+    v.number(errand.fuerza, `${path}.encargos[${i}].fuerza`, 0, 2);
+  });
+  v.array(gov.informes, `${path}.informes`)?.forEach((item, i) => {
+    const report = v.object(item, `${path}.informes[${i}]`);
+    if (!report) return;
+    v.oneOf(report.puesto, `${path}.informes[${i}].puesto`, CURIA_POSTS);
+    v.text(report.propuesta, `${path}.informes[${i}].propuesta`, 60);
+    v.oneOf(report.resultado, `${path}.informes[${i}].resultado`, ERRAND_RESULTS);
+    v.number(report.turno, `${path}.informes[${i}].turno`, 0, 100000, true);
+  });
+  v.array(gov.recientes, `${path}.recientes`)?.forEach((id, i) => v.text(id, `${path}.recientes[${i}]`, 60));
   const seen = v.object(gov.vistos, `${path}.vistos`);
   if (seen) {
     for (const [post, entry] of Object.entries(seen)) {
