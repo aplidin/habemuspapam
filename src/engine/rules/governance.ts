@@ -3,6 +3,7 @@ import {
   type Cardinal,
   type Correction,
   type CuriaPost,
+  type DiagnosisBand,
   type Effect,
   type FraternityCase,
   type FraternityStep,
@@ -32,6 +33,7 @@ export function govOf(state: GameState): GovernanceState {
       discolo: null,
       fraternidad: null,
       sucesos: [],
+      vistos: {},
     }
   );
 }
@@ -53,19 +55,21 @@ export function meetingBlock(state: GameState, post: CuriaPost): MeetingBlock | 
 }
 
 /** Tramo del diagnóstico según la métrica que el prefecto tiene a su cargo. */
-export function diagnosisBand(state: GameState, post: CuriaPost, content: GameContent): 'bajo' | 'medio' | 'alto' {
+export function diagnosisBand(state: GameState, post: CuriaPost, content: GameContent): DiagnosisBand {
   const value = state.world.metrics[content.desk.curia.metricaPorPuesto[post]];
   return value < 40 ? 'bajo' : value < 65 ? 'medio' : 'alto';
 }
 
-export function conveneMeeting(state: GameState, post: CuriaPost, content: GameContent): GameState {
+export function conveneMeeting(state: GameState, post: CuriaPost, content: GameContent, asunto: string | null = null): GameState {
   if (meetingBlock(state, post)) throw new Error('Ese prefecto no puede ser recibido ahora.');
   const proposals = content.governance.prefectos[post].propuestas;
   const rng = createRng(state.rngSeed, 11000 + state.world.turn * 5 + CURIA_POSTS.indexOf(post));
   const proposal = proposals[Math.floor(rng() * proposals.length)] ?? proposals[0];
   if (!proposal) throw new Error('El prefecto no trae nada que proponer.');
   const spent = spendBlocks(state);
-  return withGov(spent, { ...govOf(spent), reunion: { puesto: post, propuesta: proposal.id } });
+  const gov = govOf(spent);
+  const seen = { turno: state.world.turn, tramo: diagnosisBand(state, post, content), asunto };
+  return withGov(spent, { ...gov, reunion: { puesto: post, propuesta: proposal.id }, vistos: { ...gov.vistos, [post]: seen } });
 }
 
 export function currentProposal(state: GameState, content: GameContent): PrefectProposal | null {
@@ -242,7 +246,10 @@ export function settleGovernance(before: GameState, after: GameState, content: G
   } else if (gov.reunidos.length > 0) {
     state = applyEffects(state, [{ metrics: { cohesionCurial: rules.reuniones.cohesionPorRecibir } }]);
   }
-  gov = { ...govOf(state), reunidos: [], sinReunion: ignored };
+  // A quien aún no ha despachado se le toma el pulso ahora, para notar luego si su materia cambia.
+  const vistos = { ...govOf(state).vistos };
+  for (const post of CURIA_POSTS) vistos[post] ??= { turno: turn, tramo: diagnosisBand(state, post, content) };
+  gov = { ...govOf(state), reunidos: [], sinReunion: ignored, vistos };
   state = withGov(state, gov);
 
   // El díscolo al que nadie respondió se sale con la suya.

@@ -20,7 +20,8 @@ import { seatPlayer } from '@engine/rules/character';
 import { godMode } from '@engine/rules/cheats';
 import { answerCall, placeCall } from '@engine/rules/phone';
 import { useDev } from './devStore';
-import { actOnFraternity, answerMeeting, conveneMeeting, correctCardinal } from '@engine/rules/governance';
+import { actOnFraternity, answerMeeting, correctCardinal } from '@engine/rules/governance';
+import { receivePrefect } from '@engine/rules/prefects';
 import {
   confess,
   donate,
@@ -342,7 +343,7 @@ export const useGameStore = create<GameStore>()(
         seeDoctor: () => get().commit((state) => medicalCheckup(state, content)),
         goToConfession: (kind) => get().commit((state) => confess(state, kind, content)),
         makeRetreat: () => get().commit((state) => spiritualRetreat(state, content)),
-        summonPrefect: (post) => get().commit((state) => conveneMeeting(state, post, content)),
+        summonPrefect: (post) => get().commit((state) => receivePrefect(state, post, content)),
         answerPrefect: (answer) => get().commit((state) => answerMeeting(state, answer, content)),
         correctWayward: (correction) => get().commit((state) => correctCardinal(state, correction, content)),
         moveOnFraternity: (step) => get().commit((state) => actOnFraternity(state, step, content)),

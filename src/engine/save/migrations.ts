@@ -127,6 +127,10 @@ const STEPS: Record<number, (save: Bag) => void> = {
   15: (save) => {
     if (isBag(save.state) && save.state.telefono === undefined) save.state.telefono = null;
   },
+  // v16 → v17: memoria de cuándo despachó cada prefecto.
+  16: (save) => {
+    if (isBag(save.state) && isBag(save.state.gobierno) && !isBag(save.state.gobierno.vistos)) save.state.gobierno.vistos = {};
+  },
 };
 
 /**

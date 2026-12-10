@@ -1,14 +1,15 @@
 import type { GameContent } from '../types/content';
-import { CURIA_POSTS, REGION_IDS, type CuriaPost, type GameState, type RegionId } from '../types';
+import { CURIA_POSTS, REGION_IDS, type CuriaPost, type GameState, type PrefectMotive, type RegionId } from '../types';
 import { govOf, meetingBlock } from './governance';
 import { dispatchesLeft, infoOf, isInformed } from './info';
+import { prefectMotive } from './prefects';
 
 /** Un mensaje en el correo del Papa. Se deduce del estado: no se guarda. */
 export type MailItem =
   | { id: string; tipo: 'DISCOLO'; urgente: true; pendiente: true; cardinalId: string }
   | { id: string; tipo: 'FRATERNIDAD'; urgente: boolean; pendiente: boolean }
   | { id: string; tipo: 'ASUNTO'; urgente: true; pendiente: true; plantilla: string }
-  | { id: string; tipo: 'PREFECTO'; urgente: boolean; pendiente: true; puesto: CuriaPost; enSala: boolean }
+  | { id: string; tipo: 'PREFECTO'; urgente: boolean; pendiente: true; puesto: CuriaPost; enSala: boolean; motivo: PrefectMotive | null }
   | { id: string; tipo: 'DESPACHO'; urgente: false; pendiente: boolean; region: RegionId; cifrado: boolean }
   | { id: string; tipo: 'DIARIO'; urgente: false; pendiente: false };
 
@@ -36,10 +37,20 @@ export function inboxOf(state: GameState, content: GameContent): MailItem[] {
     });
   }
 
-  for (const puesto of CURIA_POSTS) {
+  // Un prefecto solo escribe si tiene motivo; el que espera en la sala aparece siempre.
+  // De los que solo protestan por el silencio, escribe uno: el que más lleva esperando.
+  const motives = CURIA_POSTS.map((puesto) => ({
+    puesto,
+    motivo: meetingBlock(state, puesto) === null ? prefectMotive(state, puesto, content) : null,
+  }));
+  const loudest = motives
+    .filter((m) => m.motivo?.id === 'SILENCIO')
+    .sort((a, b) => (b.motivo?.periodos ?? 0) - (a.motivo?.periodos ?? 0))[0]?.puesto;
+  for (const { puesto, motivo: raw } of motives) {
     const enSala = gov.reunion?.puesto === puesto;
-    if (enSala || meetingBlock(state, puesto) === null) {
-      mail.push({ id: `prefecto:${puesto}`, tipo: 'PREFECTO', urgente: enSala, pendiente: true, puesto, enSala });
+    const motivo = raw?.id === 'SILENCIO' && puesto !== loudest ? null : raw;
+    if (enSala || motivo) {
+      mail.push({ id: `prefecto:${puesto}`, tipo: 'PREFECTO', urgente: enSala || motivo?.id === 'ESCANDALO', pendiente: true, puesto, enSala, motivo });
     }
   }
 

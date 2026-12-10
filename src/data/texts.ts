@@ -1144,6 +1144,18 @@ export const mailTexts = {
     descifrado: 'Descifrado. Informe del nuncio disponible.',
     diario: 'Lo que Roma dice en público del periodo cerrado.',
   },
+  motivos: {
+    ESCANDALO: { asunto: 'Urgente: el escándalo de las inversiones', linea: 'La prensa tiene ya los nombres de la operación fallida. Necesito instrucciones antes de que hable nadie más.' },
+    DEFICIT: { asunto: '{n} cierres seguidos en números rojos', linea: 'Llevamos {n} periodos gastando más de lo que entra. A este ritmo habrá que tocar algo que duela.' },
+    LLAMADA: { asunto: 'Tras la llamada con {sujeto}', linea: 'La conversación con {sujeto} ha dejado cabos sueltos en las cancillerías. Conviene que fijemos la posición de la Santa Sede.' },
+    FRATERNIDAD: { asunto: 'La Fraternidad no va a esperar', linea: 'Los informes hablan de consagraciones inminentes. Cada semana sin respuesta de Roma se lee como permiso.' },
+    DISCOLO: { asunto: 'Sobre el cardenal {sujeto}', linea: 'Lo que ha hecho el cardenal {sujeto} corre ya por las conferencias episcopales. Los obispos miran cómo responde Su Santidad.' },
+    REGION: { asunto: 'Las vocaciones se hunden en {sujeto}', linea: 'Los seminarios de {sujeto} se están vaciando. Si no enviamos gente y medios ahora, dentro de diez años no habrá a quién enviar.' },
+    EMPEORA: { asunto: '{materia}: la situación ha empeorado', linea: 'Desde nuestro último despacho las cosas han ido a peor, y no quiero que se entere por otros.' },
+    MEJORA: { asunto: '{materia}: hay una ocasión que aprovechar', linea: 'Desde nuestro último despacho el viento ha cambiado a favor. Es el momento de pedir más.' },
+    SILENCIO: { asunto: 'Llevo {n} {periodos} sin despachar con Su Santidad', linea: 'Hace {n} {periodos} que mi dicasterio trabaja sin oír su voz. Los asuntos se acumulan.' },
+  },
+  periodos: { semana: 'semanas', trimestre: 'trimestres' },
   audiencia: {
     saludo: 'Santidad:',
     cierre: 'Le ruego me reciba cuando lo estime oportuno.',

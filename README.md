@@ -236,3 +236,7 @@ Diplomacia directa con el poder civil (`src/engine/rules/phone.ts`, cifras y fic
 - **Compromisos**: un acuerdo vence a las pocas semanas y el mandatario cumple o incumple.
 - **Llamadas entrantes**: solo cuando la libertad religiosa de una región es grave. El teléfono tiembla y suena (`src/ui/hooks/useRing.ts`, sonido generado, silenciable); no descolgar antes del cierre se paga.
 - Versión del guardado: 16.
+
+## Cuándo escribe un prefecto
+
+Los prefectos ya no piden audiencia todos los periodos. `src/engine/rules/prefects.ts` decide si uno tiene motivo: un suceso en su materia (escándalo o déficit para Economía, una llamada mal resuelta para la Secretaría de Estado, la fraternidad para Doctrina, un cardenal díscolo para Obispos, el hundimiento de las vocaciones para Evangelización), un cambio de signo en su indicador desde el último despacho, o demasiado tiempo sin ser recibido. Tras despachar calla unos periodos y no vuelve a escribir por el mismo suceso. El asunto y la primera línea del correo se redactan a partir de ese motivo. Desde la silla se le puede seguir llamando cuando se quiera. Versión del guardado: 17.

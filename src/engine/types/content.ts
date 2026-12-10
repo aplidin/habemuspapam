@@ -814,6 +814,19 @@ export interface FraternityStepDef {
 
 export interface GovernanceRules {
   reuniones: {
+    /** Cuándo escribe un prefecto al Papa para pedir audiencia. */
+    correo: {
+      /** Periodos que calla tras haber despachado. */
+      descanso: { semana: number; trimestre: number };
+      /** Periodos sin despachar a partir de los cuales reclama audiencia. */
+      silencio: { semana: number; trimestre: number };
+      /** Vitalidad vocacional por debajo de la cual escribe Evangelización. */
+      vocaciones: number;
+      /** Rebeldía de la fraternidad a partir de la cual escribe Doctrina de la Fe. */
+      rebeldia: number;
+      /** Cierres seguidos en déficit que alarman al prefecto de Economía. */
+      deficits: number;
+    };
     lealtad: { ACEPTAR: number; RAZONAR: number; DESOIR: number };
     cohesionPorDesoir: number;
     /** Lo que gana la cohesión al cerrar un periodo en que se ha recibido a algún prefecto. */

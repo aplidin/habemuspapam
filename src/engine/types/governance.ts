@@ -55,4 +55,27 @@ export interface GovernanceState {
   fraternidad: FraternityCase | null;
   /** Lo ocurrido en el periodo en curso, para la prensa. */
   sucesos: GovernanceEvent[];
+  /** Última vez que cada prefecto despachó con el Papa y cómo iba entonces su materia. */
+  vistos: Partial<Record<CuriaPost, PrefectSeen>>;
+}
+
+export type DiagnosisBand = 'bajo' | 'medio' | 'alto';
+
+export interface PrefectSeen {
+  turno: number;
+  tramo: DiagnosisBand;
+  /** Suceso del que ya habló en ese despacho: no vuelve a escribir por lo mismo. */
+  asunto?: string | null;
+}
+
+/** Por qué un prefecto pide audiencia por correo. */
+export const PREFECT_MOTIVES = ['ESCANDALO', 'DEFICIT', 'LLAMADA', 'FRATERNIDAD', 'DISCOLO', 'REGION', 'EMPEORA', 'MEJORA', 'SILENCIO'] as const;
+export type PrefectMotiveId = (typeof PREFECT_MOTIVES)[number];
+
+export interface PrefectMotive {
+  id: PrefectMotiveId;
+  /** País, región o cardenal al que se refiere, si el motivo lo tiene. */
+  sujeto?: string;
+  /** Periodos sin despachar, para el motivo SILENCIO. */
+  periodos?: number;
 }

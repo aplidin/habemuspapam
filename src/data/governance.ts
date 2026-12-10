@@ -6,6 +6,13 @@ import type { GovernanceRules } from '@engine/types';
  */
 export const governance: GovernanceRules = {
   reuniones: {
+    correo: {
+      descanso: { semana: 2, trimestre: 1 },
+      silencio: { semana: 5, trimestre: 2 },
+      vocaciones: 30,
+      rebeldia: 60,
+      deficits: 3,
+    },
     lealtad: { ACEPTAR: 4, RAZONAR: -1, DESOIR: -3 },
     cohesionPorDesoir: -2,
     cohesionPorRecibir: 1,

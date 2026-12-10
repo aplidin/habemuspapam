@@ -210,6 +210,17 @@ function inspectGovernance(v: Inspector, value: unknown, path: string): void {
   }
   v.array(gov.reunidos, `${path}.reunidos`)?.forEach((post, i) => v.oneOf(post, `${path}.reunidos[${i}]`, CURIA_POSTS));
   v.number(gov.sinReunion, `${path}.sinReunion`, 0, 1000, true);
+  const seen = v.object(gov.vistos, `${path}.vistos`);
+  if (seen) {
+    for (const [post, entry] of Object.entries(seen)) {
+      v.oneOf(post, `${path}.vistos.${post}`, CURIA_POSTS);
+      const item = v.object(entry, `${path}.vistos.${post}`);
+      if (!item) continue;
+      v.number(item.turno, `${path}.vistos.${post}.turno`, 0, 100000, true);
+      v.oneOf(item.tramo, `${path}.vistos.${post}.tramo`, ['bajo', 'medio', 'alto']);
+      if (item.asunto !== undefined) v.nullableText(item.asunto, `${path}.vistos.${post}.asunto`);
+    }
+  }
   const accepted = v.object(gov.aceptadas, `${path}.aceptadas`);
   if (accepted) {
     for (const [id, times] of Object.entries(accepted)) v.number(times, `${path}.aceptadas.${id}`, 0, 1000, true);

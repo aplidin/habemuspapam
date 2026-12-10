@@ -1,6 +1,6 @@
 import type { Act, ConclaveStage, GameState } from './world';
 
-export const SAVE_SCHEMA_VERSION = 16;
+export const SAVE_SCHEMA_VERSION = 17;
 export const SAVE_FILE_FORMAT = 'habemus-papam.save';
 
 export const SLOT_IDS = [1, 2, 3] as const;

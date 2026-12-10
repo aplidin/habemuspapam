@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, Lock, Mail, Newspaper, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { content, curiaPostLabels, mailTexts as t, osservatoreTexts, regionLabels } from '@data/index';
+import { content, curiaPostLabels, leaderDossiers, mailTexts as t, metricLabels, osservatoreTexts, pontTexts, regionLabels } from '@data/index';
 import { currentProposal, diagnosisBand, govOf, waywardCardinal } from '@engine/rules/governance';
 import { inboxOf, type MailItem } from '@engine/rules/inbox';
 import { dispatchesLeft, infoOf } from '@engine/rules/info';
-import type { GameState } from '@engine/types';
+import type { GameState, RegionId } from '@engine/types';
 import { useGameStore } from '@store/gameStore';
 import { HolySeeEmblem } from '@ui/art/HolySeeEmblem';
 import { fill } from '@ui/format';
@@ -33,6 +33,28 @@ const seal = (icon: ReactNode) => (
   </span>
 );
 
+/** Asunto y primera línea del correo de un prefecto, escritos a partir de lo que ha pasado. */
+function motiveText(state: GameState, item: Extract<MailItem, { tipo: 'PREFECTO' }>): { asunto: string; linea: string } | null {
+  const motive = item.motivo;
+  if (!motive) return null;
+  const quarter = state.world.act === 'ACT_3_PONTIFICATE';
+  const sujeto =
+    motive.id === 'LLAMADA'
+      ? (leaderDossiers[motive.sujeto ?? '']?.nombre ?? '')
+      : motive.id === 'REGION'
+        ? (regionLabels[motive.sujeto as RegionId]?.nombre ?? '')
+        : motive.id === 'DISCOLO'
+          ? (state.world.collegeOfCardinals.find((c) => c.id === motive.sujeto)?.nombre ?? '')
+          : '';
+  const values = {
+    sujeto,
+    n: motive.periodos ?? 0,
+    periodos: t.periodos[quarter ? 'trimestre' : 'semana'],
+    materia: metricLabels[content.desk.curia.metricaPorPuesto[item.puesto]].nombre,
+  };
+  return { asunto: fill(t.motivos[motive.id].asunto, values), linea: fill(t.motivos[motive.id].linea, values) };
+}
+
 /** Remitente, asunto y avance de cada mensaje, tal como se ven en la lista. */
 function lineOf(state: GameState, item: MailItem): Line {
   const rules = content.governance;
@@ -49,10 +71,11 @@ function lineOf(state: GameState, item: MailItem): Line {
     }
     case 'ASUNTO': {
       const matter = content.matters.find((m) => m.id === item.plantilla);
+      const matterRegion = state.pontificate?.asunto?.region ?? null;
       return {
         remitente: t.remitentes.secretaria,
         asunto: fill(t.asuntos.asunto, { titulo: matter?.titulo ?? '' }),
-        avance: matter?.texto ?? '',
+        avance: fill(matter?.texto ?? '', { region: matterRegion ? regionLabels[matterRegion].nombre : pontTexts.toda }),
         avatar: seal(<HolySeeEmblem className="h-7 w-7" />),
       };
     }
@@ -66,12 +89,11 @@ function lineOf(state: GameState, item: MailItem): Line {
     case 'PREFECTO': {
       const seat = state.world.curiaAppointments[item.puesto];
       const proposal = item.enSala ? currentProposal(state, content) : null;
+      const reason = motiveText(state, item);
       return {
-        remitente: seat.titularNombre ?? t.remitentes.vacante,
-        asunto: proposal
-          ? fill(t.asuntos.enSala, { titulo: proposal.titulo })
-          : fill(t.asuntos.audiencia, { puesto: curiaPostLabels[item.puesto] }),
-        avance: proposal ? proposal.texto : rules.prefectos[item.puesto].diagnostico[diagnosisBand(state, item.puesto, content)],
+        remitente: `${seat.titularNombre ?? t.remitentes.vacante} · ${curiaPostLabels[item.puesto]}`,
+        asunto: proposal ? fill(t.asuntos.enSala, { titulo: proposal.titulo }) : (reason?.asunto ?? fill(t.asuntos.audiencia, { puesto: curiaPostLabels[item.puesto] })),
+        avance: proposal ? proposal.texto : (reason?.linea ?? ''),
         avatar: seal(<HolySeeEmblem className="h-7 w-7" />),
       };
     }
@@ -115,9 +137,11 @@ function Body({ state, item, asunto }: { state: GameState; item: MailItem; asunt
     case 'PREFECTO': {
       if (item.enSala) return <Meetings state={state} />;
       const brief = content.governance.prefectos[item.puesto];
+      const reason = motiveText(state, item);
       return (
         <div className="text-sm leading-relaxed">
           <p>{t.audiencia.saludo}</p>
+          {reason && <p className="mt-2">{reason.linea}</p>}
           <p className="mt-2 italic">«{brief.diagnostico[diagnosisBand(state, item.puesto, content)]}»</p>
           <p className="mt-2">{t.audiencia.cierre}</p>
           <p className="mt-4 text-xs italic text-tinta/70">{t.audiencia.nota}</p>
