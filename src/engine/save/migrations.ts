@@ -139,6 +139,10 @@ const STEPS: Record<number, (save: Bag) => void> = {
     if (!Array.isArray(gov.informes)) gov.informes = [];
     if (!Array.isArray(gov.recientes)) gov.recientes = [];
   },
+  // v18 → v19: constituciones apostólicas.
+  18: (save) => {
+    if (isBag(save.state) && save.state.leyes === undefined) save.state.leyes = null;
+  },
 };
 
 /**

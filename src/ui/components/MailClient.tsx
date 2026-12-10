@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, Lock, Mail, Newspaper, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { content, curiaPostLabels, governanceTexts, leaderDossiers, mailTexts as t, metricLabels, osservatoreTexts, pontTexts, regionLabels } from '@data/index';
+import { content, curiaPostLabels, governanceTexts, lawTexts, leaderDossiers, mailTexts as t, metricLabels, osservatoreTexts, pontTexts, regionLabels } from '@data/index';
 import { currentProposal, diagnosisBand, govOf, waywardCardinal } from '@engine/rules/governance';
 import { inboxOf, type MailItem } from '@engine/rules/inbox';
 import { dispatchesLeft, infoOf } from '@engine/rules/info';
@@ -13,6 +13,7 @@ import { useBusy } from '@ui/hooks/useBusy';
 import { useOverlay } from '@ui/hooks/useOverlay';
 import { Opened } from '@ui/screens/desk/DispatchModule';
 import { Fraternity, Meetings, Wayward } from '@ui/screens/desk/GovernanceModule';
+import { ConstitutionModule } from '@ui/screens/desk/ConstitutionModule';
 import { OsservatoreModule } from '@ui/screens/desk/OsservatoreModule';
 import { Button } from './Button';
 import { Medallion } from './Medallion';
@@ -97,6 +98,13 @@ function lineOf(state: GameState, item: MailItem): Line {
         avatar: seal(<HolySeeEmblem className="h-7 w-7" />),
       };
     }
+    case 'CONSTITUCION':
+      return {
+        remitente: t.remitentes.secretaria,
+        asunto: fill(t.asuntos.constitucion, { titulo: lawTexts.materias[item.materia].nombre }),
+        avance: lawTexts.materias[item.materia].asunto,
+        avatar: seal(<HolySeeEmblem className="h-7 w-7" />),
+      };
     case 'INFORME': {
       const seat = state.world.curiaAppointments[item.puesto];
       const proposal = content.governance.prefectos[item.puesto].propuestas.find((p) => p.id === item.propuesta);
@@ -145,6 +153,8 @@ function Body({ state, item, asunto }: { state: GameState; item: MailItem; asunt
       return <>{asunto}</>;
     case 'DIARIO':
       return <OsservatoreModule state={state} />;
+    case 'CONSTITUCION':
+      return <ConstitutionModule state={state} />;
     case 'INFORME': {
       const proposal = content.governance.prefectos[item.puesto].propuestas.find((p) => p.id === item.propuesta);
       return (

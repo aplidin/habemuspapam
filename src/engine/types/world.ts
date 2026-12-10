@@ -2,6 +2,7 @@ import type { EconomyState } from './economy';
 import type { InfoState } from './info';
 import type { GovernanceState } from './governance';
 import type { HouseholdState } from './household';
+import type { LawState } from './laws';
 import type { PhoneState } from './phone';
 import type { LanguageId, Percent, RegionId } from './common';
 import type { PlayerProfile } from './player';
@@ -468,6 +469,8 @@ export interface GameState {
   casa: HouseholdState | null;
   /** La línea directa con los jefes de Estado. `null` hasta que se usa por primera vez. */
   telefono: PhoneState | null;
+  /** Constituciones apostólicas. `null` hasta que el Papa inicia la primera. */
+  leyes: LawState | null;
   /** Semilla del generador pseudoaleatorio: hace reproducible cada partida. */
   rngSeed: number;
   chronicle: ChronicleEntry[];

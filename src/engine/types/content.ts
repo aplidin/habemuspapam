@@ -1,3 +1,4 @@
+import type { DraftQuality, LawScope, LawSubject } from './laws';
 import type { BudgetLevel, BudgetLine, LedgerKey, Portfolio, Reform } from './economy';
 import type { Correction, DiagnosisBand, FraternityOutcome, FraternityStep, Misconduct } from './governance';
 import type { PapalArms, PapalCrest } from './heraldry';
@@ -627,6 +628,7 @@ export interface ChronicleTemplates {
   /** Admite {titulo}. */
   enciclica: string;
   /** Admite {titulo}. */
+  constitucion: Record<LawSubject, string>;
   crisisEstalla: string;
   /** Admite {titulo}. */
   crisisDesenlace: string;
@@ -672,6 +674,7 @@ export interface GameContent {
   governance: GovernanceRules;
   household: HouseholdRules;
   phone: PhoneRules;
+  constitutions: ConstitutionRules;
   chronicle: ChronicleTemplates;
 }
 
@@ -893,6 +896,39 @@ export interface DonationDef {
   /** `true` si nadie sabrá quién lo pagó. */
   anonima: boolean;
   efecto: Effect;
+}
+
+export interface ConstitutionRules {
+  /** Constituciones que caben en un pontificado. */
+  maximo: number;
+  /** Trimestres que deben pasar entre una promulgación y el inicio de la siguiente. */
+  espaciado: number;
+  /** Trimestres que tarda la redacción según el alcance. */
+  plazo: Record<LawScope, number>;
+  fuerza: Record<LawScope, number>;
+  calidad: Record<DraftQuality, number>;
+  /** Lo que cuesta que el borrador se filtre. */
+  filtracion: Effect;
+  consulta: { factor: number; resistencia: number; efecto: Effect };
+  resistencia: { trimestres: Record<LawScope, number>; efecto: Effect; umbralAutoridad: number; desgaste: number };
+  archivar: Effect;
+  materias: {
+    CURIA: {
+      alPromulgar: Effect;
+      /** Cambio en la probabilidad de que un encargo salga bien o se malogre, a plena fuerza. */
+      encargoLogrado: number;
+      encargoMalogrado: number;
+      /** Cambio en la lealtad a partir de la cual un prefecto antepone su dicasterio. */
+      sesgo: number;
+    };
+    HACIENDA: {
+      alPromulgar: Effect;
+      /** Cambio proporcional del gasto de estructura, del rendimiento de la cartera y del riesgo de escándalo. */
+      estructura: number;
+      cartera: number;
+      escandalo: number;
+    };
+  };
 }
 
 export interface PhoneCountryDef {

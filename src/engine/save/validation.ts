@@ -32,7 +32,11 @@ import {
   GOVERNANCE_EVENTS,
   MISCONDUCTS,
   CALL_RESULTS,
+  DRAFT_PHASES,
+  DRAFT_QUALITIES,
   ERRAND_RESULTS,
+  LAW_SCOPES,
+  LAW_SUBJECTS,
   PORTFOLIOS,
   REFORMS,
   PRESS_EDITORIALS,
@@ -156,6 +160,33 @@ function inspectPlayer(v: Inspector, value: unknown, path: string): void {
       v.oneOf(pair[1], `${path}.escudo.esmaltes[1]`, TINCTURES);
     }
   }
+}
+
+function inspectLaws(v: Inspector, value: unknown, path: string): void {
+  if (value === null) return;
+  const laws = v.object(value, path);
+  if (!laws) return;
+  if (laws.proyecto !== null) {
+    const draft = v.object(laws.proyecto, `${path}.proyecto`);
+    if (draft) {
+      v.oneOf(draft.materia, `${path}.proyecto.materia`, LAW_SUBJECTS);
+      v.oneOf(draft.alcance, `${path}.proyecto.alcance`, LAW_SCOPES);
+      v.oneOf(draft.redactor, `${path}.proyecto.redactor`, CURIA_POSTS);
+      v.oneOf(draft.fase, `${path}.proyecto.fase`, DRAFT_PHASES);
+      v.number(draft.vence, `${path}.proyecto.vence`, 0, 100000, true);
+      if (draft.calidad !== null) v.oneOf(draft.calidad, `${path}.proyecto.calidad`, DRAFT_QUALITIES);
+      v.bool(draft.consultada, `${path}.proyecto.consultada`);
+    }
+  }
+  v.array(laws.promulgadas, `${path}.promulgadas`)?.forEach((item, i) => {
+    const law = v.object(item, `${path}.promulgadas[${i}]`);
+    if (!law) return;
+    v.oneOf(law.materia, `${path}.promulgadas[${i}].materia`, LAW_SUBJECTS);
+    v.oneOf(law.alcance, `${path}.promulgadas[${i}].alcance`, LAW_SCOPES);
+    v.number(law.turno, `${path}.promulgadas[${i}].turno`, 0, 100000, true);
+    v.number(law.fuerza, `${path}.promulgadas[${i}].fuerza`, 0, 2);
+    v.number(law.resistencia, `${path}.promulgadas[${i}].resistencia`, 0, 100, true);
+  });
 }
 
 function inspectPhone(v: Inspector, value: unknown, path: string): void {
@@ -707,6 +738,7 @@ function inspectSave(v: Inspector, value: unknown, path: string): void {
   inspectGovernance(v, state.gobierno, `${path}.state.gobierno`);
   inspectHousehold(v, state.casa, `${path}.state.casa`);
   inspectPhone(v, state.telefono, `${path}.state.telefono`);
+  inspectLaws(v, state.leyes, `${path}.state.leyes`);
   v.number(state.rngSeed, `${path}.state.rngSeed`, 0, 0xffffffff, true);
   v.array(state.chronicle, `${path}.state.chronicle`)?.forEach((entry, i) => {
     const ePath = `${path}.state.chronicle[${i}]`;

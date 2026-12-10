@@ -1,3 +1,4 @@
+import { lawForce } from './laws';
 import {
   BUDGET_LINES,
   type BudgetLevel,
@@ -93,6 +94,15 @@ export function ledgerFor(state: GameState, content: GameContent, rng?: Rng): Le
       const target = ingresos.find((l) => l.clave === clave) ?? gastos.find((l) => l.clave === clave);
       if (target) target.importe = Math.max(0, round(target.importe + semanal * scale));
       else gastos.push(line(clave, semanal));
+    }
+  }
+  // La constitución sobre la hacienda adelgaza la estructura y ata corto a la cartera.
+  const law = content.constitutions.materias.HACIENDA;
+  const force = lawForce(state, 'HACIENDA');
+  if (force > 0) {
+    for (const [lines, clave, change] of [[gastos, 'ESTRUCTURA', law.estructura], [ingresos, 'CARTERA', law.cartera]] as const) {
+      const target = lines.find((l) => l.clave === clave);
+      if (target && target.importe > 0) target.importe = round(target.importe * (1 + change * force));
     }
   }
   const total = (lines: LedgerLine[]): number => lines.reduce((sum, l) => sum + l.importe, 0);
@@ -295,7 +305,8 @@ export function settleEconomy(before: GameState, after: GameState, content: Game
   const ledger = ledgerFor({ ...before, economy: eco }, content, rng);
   const portfolio = rules.carteras[eco.cartera];
   const audited = eco.reformas.includes('AUDITORIA');
-  const scandal = rng() < portfolio.riesgoEscandalo * (audited ? rules.auditoriaFactorEscandalo : 1);
+  const controls = 1 + content.constitutions.materias.HACIENDA.escandalo * lawForce(before, 'HACIENDA');
+  const scandal = rng() < portfolio.riesgoEscandalo * (audited ? rules.auditoriaFactorEscandalo : 1) * controls;
 
   const effects: Effect[] = [];
   if (quarter || turn % rules.cadenciaEfectos === 0) {

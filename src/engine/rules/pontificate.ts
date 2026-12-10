@@ -1,3 +1,4 @@
+import { settleConstitution } from './constitution';
 import { settlePhone } from './phone';
 import { settleHousehold } from './household';
 import { flushEvents, settleGovernance } from './governance';
@@ -322,7 +323,8 @@ export function curiaLoyalty(state: GameState): number {
  */
 export function closeQuarter(state: GameState, content: GameContent): GameState {
   const economy = settleHousehold(state, settleEconomy(state, closeQuarterTurn(state, content), content), content);
-  return flushEvents(settleInfo(state, settlePhone(state, settleGovernance(state, economy, content), content), content));
+  const governed = settleConstitution(settlePhone(state, settleGovernance(state, economy, content), content), content);
+  return flushEvents(settleInfo(state, governed, content));
 }
 
 function closeQuarterTurn(state: GameState, content: GameContent): GameState {

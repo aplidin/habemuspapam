@@ -48,6 +48,7 @@ export function createInitialState(content: GameContent, seed: number = createSe
     gobierno: null,
     casa: null,
     telefono: null,
+    leyes: null,
     rngSeed: seed,
     chronicle: [
       {

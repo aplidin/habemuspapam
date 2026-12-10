@@ -10,7 +10,7 @@ import { HolySeeEmblem } from '@ui/art/HolySeeEmblem';
 import { fill } from '@ui/format';
 import { useOverlay } from '@ui/hooks/useOverlay';
 import { useRing } from '@ui/hooks/useRing';
-import { EconomyModule, TowerMark } from '@ui/screens/desk/EconomyModule';
+import { EconomyModule, BankMark } from '@ui/screens/desk/EconomyModule';
 import { HouseholdModule } from '@ui/screens/desk/HouseholdModule';
 import { MailClient } from './MailClient';
 
@@ -89,7 +89,7 @@ export function BankCard() {
       style={{ background: 'linear-gradient(135deg, #2B2B2D 0%, #0D0D0E 48%, #1E1E20 52%, #101011 100%)' }}
     >
       <div className="absolute left-[6%] top-[8%] flex items-center gap-2">
-        <TowerMark className="h-9 w-9 text-white" />
+        <BankMark className="h-9 w-9 text-white" />
         <span className="leading-none">
           <span className="block font-cifra text-xl font-light tracking-wide">{t.tarjeta.banco}</span>
           <span lang="it" className="block font-cifra text-[0.5rem] uppercase tracking-wider text-white/75">

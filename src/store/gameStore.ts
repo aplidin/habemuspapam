@@ -22,6 +22,8 @@ import { answerCall, placeCall } from '@engine/rules/phone';
 import { useDev } from './devStore';
 import { actOnFraternity, answerMeeting, correctCardinal, fileReport } from '@engine/rules/governance';
 import { receivePrefect } from '@engine/rules/prefects';
+import { beginConstitution, consultConstitution, promulgate, shelveConstitution } from '@engine/rules/constitution';
+import type { LawScope, LawSubject } from '@engine/types';
 import {
   confess,
   donate,
@@ -145,6 +147,10 @@ interface GameStore {
   switchReform: (reform: Reform) => Promise<void>;
   callLeader: (pais: string, stance: PhoneStance) => Promise<void>;
   archiveReport: (puesto: CuriaPost, propuesta: string) => Promise<void>;
+  startConstitution: (materia: LawSubject, alcance: LawScope, redactor: CuriaPost) => Promise<void>;
+  consultCardinals: () => Promise<void>;
+  promulgateConstitution: () => Promise<void>;
+  shelveDraft: () => Promise<void>;
   pickUpPhone: (stance: PhoneStance) => Promise<void>;
   takeCredit: () => Promise<void>;
   repayCredit: () => Promise<void>;
@@ -331,6 +337,10 @@ export const useGameStore = create<GameStore>()(
         setBudget: (line, level) => get().commit((state) => setBudgetLine(state, line, level, content)),
         choosePortfolio: (portfolio) => get().commit((state) => setPortfolio(state, portfolio, content)),
         switchReform: (reform) => get().commit((state) => toggleReform(state, reform, content)),
+        startConstitution: (materia, alcance, redactor) => get().commit((state) => beginConstitution(state, materia, alcance, redactor, content)),
+        consultCardinals: () => get().commit((state) => consultConstitution(state, content)),
+        promulgateConstitution: () => get().commit((state) => promulgate(state, content)),
+        shelveDraft: () => get().commit((state) => shelveConstitution(state, content)),
         archiveReport: (puesto, propuesta) => get().commit((state) => fileReport(state, puesto, propuesta)),
         callLeader: (pais, stance) => get().commit((state) => placeCall(state, pais, stance, content)),
         pickUpPhone: (stance) => get().commit((state) => answerCall(state, stance, content)),

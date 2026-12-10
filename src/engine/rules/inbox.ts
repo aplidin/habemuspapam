@@ -1,7 +1,8 @@
 import type { GameContent } from '../types/content';
-import { CURIA_POSTS, REGION_IDS, type CuriaPost, type ErrandResult, type GameState, type PrefectMotive, type RegionId } from '../types';
+import { CURIA_POSTS, REGION_IDS, type CuriaPost, type ErrandResult, type GameState, type LawSubject, type PrefectMotive, type RegionId } from '../types';
 import { govOf, meetingBlock } from './governance';
 import { dispatchesLeft, infoOf, isInformed } from './info';
+import { lawsOf } from './laws';
 import { prefectMotive } from './prefects';
 
 /** Un mensaje en el correo del Papa. Se deduce del estado: no se guarda. */
@@ -12,6 +13,7 @@ export type MailItem =
   | { id: string; tipo: 'PREFECTO'; urgente: boolean; pendiente: true; puesto: CuriaPost; enSala: boolean; motivo: PrefectMotive | null }
   | { id: string; tipo: 'DESPACHO'; urgente: false; pendiente: boolean; region: RegionId; cifrado: boolean }
   | { id: string; tipo: 'INFORME'; urgente: boolean; pendiente: true; puesto: CuriaPost; propuesta: string; resultado: ErrandResult }
+  | { id: string; tipo: 'CONSTITUCION'; urgente: true; pendiente: true; materia: LawSubject }
   | { id: string; tipo: 'DIARIO'; urgente: false; pendiente: false };
 
 /**
@@ -37,6 +39,9 @@ export function inboxOf(state: GameState, content: GameContent): MailItem[] {
       pendiente: waiting,
     });
   }
+
+  const draft = lawsOf(state).proyecto;
+  if (draft?.fase === 'TEXTO') mail.push({ id: 'constitucion', tipo: 'CONSTITUCION', urgente: true, pendiente: true, materia: draft.materia });
 
   for (const report of gov.informes) {
     mail.push({

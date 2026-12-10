@@ -46,7 +46,9 @@ import { useBusy } from '@ui/hooks/useBusy';
 import { reportLine } from '@ui/report';
 import { BlockSeals } from './desk/BreviaryModule';
 import { CuriaModule } from './desk/CuriaModule';
+import { ConstitutionModule } from './desk/ConstitutionModule';
 import { SynodModule } from './desk/SynodModule';
+import { lawsOf } from '@engine/rules/laws';
 import { SedeVacanteScreen } from './SedeVacanteScreen';
 
 const count = (n: number, forms: { cero: string; uno: string; varios: string }): string =>
@@ -508,7 +510,16 @@ export function PontificateScreen() {
         asunto={<MatterModule state={state} />}
         lugares={{
           cartas: { titulo: sceneTexts.titulos.asunto, pendientes: pending ? 1 : 0, contenido: <MatterModule state={state} /> },
-          cuaderno: { titulo: sceneTexts.titulos.sinodo, contenido: <SynodModule state={state} /> },
+          cuaderno: {
+            titulo: sceneTexts.titulos.sinodo2,
+            pendientes: lawsOf(state).proyecto?.fase === 'TEXTO' ? 1 : 0,
+            contenido: (
+              <>
+                <SynodModule state={state} />
+                <ConstitutionModule state={state} />
+              </>
+            ),
+          },
           mapa: {
             titulo: sceneTexts.titulos.viajes,
             contenido: (

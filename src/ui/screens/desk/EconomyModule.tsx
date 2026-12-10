@@ -34,17 +34,18 @@ const number = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximu
 const money = (millions: number): string => fill(t.millones, { n: number.format(millions) });
 const signed = (millions: number): string => `${millions > 0 ? '+' : millions < 0 ? '−' : ''}${money(Math.abs(millions))}`;
 
-/** Marca propia del juego para el IOR: el torreón redondo donde tiene su sede. No es el logotipo real. */
-export function TowerMark({ className = '' }: { className?: string }) {
+/** Marca de la banca del juego: la cúpula, reducida a unos pocos trazos. */
+export function BankMark({ className = '' }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true" focusable="false">
-      <circle cx="32" cy="32" r="30" fill="none" stroke="currentColor" strokeWidth="2" />
-      <circle cx="32" cy="32" r="26.5" fill="none" stroke="currentColor" strokeWidth="0.8" />
-      <path
-        fill="currentColor"
-        d="M19 46V26h-2v-8h4v3h4v-3h5v3h4v-3h5v3h4v-3h4v8h-2v20h3v3H16v-3ZM29 46v-7a3 3 0 0 1 6 0v7ZM23 29h3v5h-3ZM38 29h3v5h-3Z"
-        fillRule="evenodd"
-      />
+      <g fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M13 44C13 26 22 17 32 17C42 17 51 26 51 44" />
+        <path d="M32 17V44M22.5 21.5C20.5 28 20 36 20 44M41.5 21.5C43.5 28 44 36 44 44" />
+        <path d="M9 44H55" />
+        <path d="M12 51H52" strokeWidth="2" />
+        <path d="M28.5 17V12.5H35.5V17" />
+        <path d="M32 12.5V5.5M29.4 8H34.6" strokeWidth="1.8" />
+      </g>
     </svg>
   );
 }
@@ -309,7 +310,7 @@ export function EconomyModule({ state }: { state: GameState }) {
     <div className="space-y-3 font-lectura">
       <header className="rounded-lg px-4 py-4 text-white shadow-sm" style={{ background: `linear-gradient(135deg, ${INK}, #163C63)` }}>
         <div className="flex items-center gap-3">
-          <TowerMark className="h-11 w-11 shrink-0 text-white" />
+          <BankMark className="h-11 w-11 shrink-0 text-white" />
           <div className="min-w-0 leading-tight">
             <p className="font-cifra text-lg font-semibold tracking-wide">{b.marca}</p>
             <p className="font-cifra text-xs text-white/75">{b.submarca}</p>
@@ -440,7 +441,7 @@ export function EconomyModule({ state }: { state: GameState }) {
       {tab === 'inversiones' && (
         <Card titulo={t.carteraNombre}>
         <div className="flex items-center gap-3">
-          <TowerMark className="h-14 w-14 shrink-0 text-tinta" />
+          <BankMark className="h-14 w-14 shrink-0 text-tinta" />
           <p lang="it" className="font-titulo text-sm font-bold leading-snug">
             {t.carteraNombre}
           </p>

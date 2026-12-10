@@ -1,3 +1,4 @@
+import { lawForce } from './laws';
 import {
   CURIA_POSTS,
   type Cardinal,
@@ -90,7 +91,9 @@ export function currentProposal(state: GameState, content: GameContent): Prefect
 
 /** `true` si el prefecto en la sala antepone su dicasterio a la Iglesia. */
 export function isBiased(state: GameState, post: CuriaPost, content: GameContent): boolean {
-  return state.world.curiaAppointments[post].lealtad < content.governance.reuniones.lealtadSesgo;
+  // Una Curia reformada por constitución deja menos margen a los feudos.
+  const threshold = content.governance.reuniones.lealtadSesgo + content.constitutions.materias.CURIA.sesgo * lawForce(state, 'CURIA');
+  return state.world.curiaAppointments[post].lealtad < threshold;
 }
 
 /** `true` si el Papa sabe lo bastante de la materia para rebatir al prefecto. */
@@ -112,9 +115,12 @@ export function errandOdds(state: GameState, post: CuriaPost, content: GameConte
   if (seat.estatus === 'VACANTE') return { logrado: 0, malogrado: 1 };
   const score = seat.competencia * rules.pesoCompetencia + seat.lealtad * rules.pesoLealtad;
   const within = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+  // La constitución sobre la Curia profesionaliza los dicasterios: más aciertos, menos encargos malogrados.
+  const reform = content.constitutions.materias.CURIA;
+  const force = lawForce(state, 'CURIA');
   return {
-    logrado: within((score - rules.logrado.desde) / rules.logrado.tramo, rules.logrado.minimo, rules.logrado.maximo),
-    malogrado: within((rules.malogrado.hasta - score) / rules.malogrado.tramo, rules.malogrado.minimo, rules.malogrado.maximo),
+    logrado: within((score - rules.logrado.desde) / rules.logrado.tramo + reform.encargoLogrado * force, rules.logrado.minimo, 0.95),
+    malogrado: within((rules.malogrado.hasta - score) / rules.malogrado.tramo + reform.encargoMalogrado * force, 0.02, rules.malogrado.maximo),
   };
 }
 
