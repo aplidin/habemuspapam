@@ -250,3 +250,7 @@ Cada prefecto tiene cinco propuestas en `src/data/governance.ts`. Algunas solo l
 ## Constituciones apostólicas
 
 Solo en el pontificado, en el cuaderno del escritorio (`src/engine/rules/constitution.ts`, cifras en `src/data/constitutions.ts`, pantalla en `src/ui/screens/desk/ConstitutionModule.tsx`). El Papa elige materia (Curia o hacienda), alcance (prudente o de fondo) y redactor; el prefecto entrega un texto sólido, aguado o filtrado según su competencia y lealtad; el Papa puede someterlo a consulta de los cardenales, promulgarlo o archivarlo. Una constitución promulgada rige con una fuerza de 0 a 1 que modifica reglas para siempre (`src/engine/rules/laws.ts`): la de la Curia mejora los encargos y reduce el sesgo de los prefectos; la de hacienda abarata la estructura, recorta el rendimiento de la cartera y casi elimina el riesgo de escándalo. Tras promulgarla hay trimestres de resistencia y, con poca autoridad, la ley pierde fuerza. Caben dos por pontificado, con ocho trimestres entre una y otra. Versión del guardado: 19.
+
+## Umbral (pantalla de entrada)
+
+Al abrir el juego se muestra `src/ui/screens/ThresholdScreen.tsx`: las puertas de los aposentos pontificios, lacradas. El botón «Romper el sello» parte el lacre, abre las hojas y da paso al archivo de partidas (`TitleScreen`). Se cruza una vez por sesión: al volver al archivo desde una partida no se repite. Con «reducir movimiento» activado se entra sin animación. Los textos están en `thresholdTexts` (`src/data/texts.ts`).

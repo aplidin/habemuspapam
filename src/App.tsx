@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useGameStore } from '@store/gameStore';
 import { Button } from '@ui/components/Button';
 import { CardinalSheet } from '@ui/components/CardinalSheet';
@@ -21,6 +21,7 @@ import { PontificateScreen } from '@ui/screens/PontificateScreen';
 import { ScrutinyScreen } from '@ui/screens/ScrutinyScreen';
 import { SmokeScreen } from '@ui/screens/SmokeScreen';
 import { TearsScreen } from '@ui/screens/TearsScreen';
+import { ThresholdScreen } from '@ui/screens/ThresholdScreen';
 import { TitleScreen } from '@ui/screens/TitleScreen';
 
 /** Pantalla de cada etapa previa al encierro. */
@@ -37,7 +38,11 @@ const STAGE_SCREENS: Record<ConclaveStage, () => React.ReactNode> = {
   HABEMUS: HabemusScreen,
 };
 
+/** El umbral se cruza una vez por sesión: al volver al archivo ya está abierto. */
+let umbralCruzado = false;
+
 export function App() {
+  const [cruzado, setCruzado] = useState(umbralCruzado);
   const view = useGameStore((s) => s.view);
   const stage = useGameStore((s) => s.activeSave?.state.conclave.stage ?? null);
   const act = useGameStore((s) => s.activeSave?.state.world.act ?? null);
@@ -68,13 +73,24 @@ export function App() {
     <>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
-          key={view === 'TITLE' || !stage ? 'TITLE' : `${act}-${stage}-${turn}-${deskOpen}-${deskClosed}-${travelling}-${ended}`}
+          key={view === 'TITLE' || !stage ? (cruzado ? 'TITLE' : 'UMBRAL') : `${act}-${stage}-${turn}-${deskOpen}-${deskClosed}-${travelling}-${ended}`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.3 }}
         >
-          {Screen ? <Screen /> : <TitleScreen />}
+          {Screen ? (
+            <Screen />
+          ) : cruzado ? (
+            <TitleScreen />
+          ) : (
+            <ThresholdScreen
+              onEnter={() => {
+                umbralCruzado = true;
+                setCruzado(true);
+              }}
+            />
+          )}
         </motion.div>
       </AnimatePresence>
 

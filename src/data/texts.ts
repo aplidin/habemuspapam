@@ -18,6 +18,13 @@ export const titleTexts = {
   citaFuente: 'Mt 16, 18',
 } as const;
 
+export const thresholdTexts = {
+  escena:
+    'Las puertas de los aposentos pontificios, cerradas con una cinta púrpura y un sello de lacre.',
+  boton: 'Romper el sello',
+  abriendo: 'Se abren las puertas…',
+} as const;
+
 export const antechamberTexts = {
   antetitulo: 'Sede Vacante',
   titulo: 'La Iglesia que hereda el elegido',
