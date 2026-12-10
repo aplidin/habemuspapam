@@ -201,3 +201,28 @@ Diez toques seguidos (en seis segundos) sobre el icono del breviario abren la «
 
 - **Un solo archivo**: `npm run build:offline` deja `dist-offline/index.html` con todo dentro (código, estilos, tipografías e imágenes). Se abre con doble clic, sin servidor ni conexión; las partidas se guardan en el navegador con el que se abra.
 - **GitHub**: sube el contenido de esta carpeta a un repositorio (`git init && git add . && git commit -m "Habemus Papam" && git branch -M main && git remote add origin <url> && git push -u origin main`). El flujo `.github/workflows/pages.yml` lo publica en GitHub Pages si activas Pages con origen «GitHub Actions».
+
+## Vercel
+
+`vercel.json` deja el proyecto listo: Vercel detecta Vite, ejecuta `npm run build` y sirve `dist`. Basta con importar el repositorio de GitHub en vercel.com; cada `git push` a `main` vuelve a publicar.
+
+## El despacho como interfaz
+
+El escritorio de los cien días y el pontificado ya no usan pestañas: `src/ui/art/DeskScene.tsx` dibuja el despacho y `src/ui/components/PapalDesk.tsx` coloca encima un botón por objeto. Cada uno abre su trabajo a pantalla completa:
+
+- **Ordenador**: correo (`MailClient.tsx`, deducido por `src/engine/rules/inbox.ts`), hacienda e IOR, la cuenta personal del Papa con su tarjeta, y seguridad.
+- **Cartas**: dosieres lacrados o el asunto del trimestre. **Cuaderno**: la encíclica o el Sínodo.
+- **Mapa**: el mundo, los despachos y los viajes. **Silla**: audiencias, prefectos, correcciones y asesores.
+- **Diario**: L'Osservatore Romano. **Crucifijo**: oración, breviario, confesión, ejercicios y revisión médica.
+- **Puerta**: la Curia romana y, en el pontificado, el Colegio cardenalicio.
+- **Letrero con el nombre del Papa**: diez toques seguidos abren el menú de desarrollo.
+- **Chimenea de la Sixtina** (pantallas de escrutinio y fumata negra): diez toques abren dos trucos para salir elegido.
+
+## El banco: saneamiento de la hacienda
+
+La aplicación «Hacienda» del ordenador es la banca en línea del IOR (`src/ui/screens/desk/EconomyModule.tsx`): saldo, autonomía, evolución de reservas, ingresos y gastos por periodo y desglose del libro, con pestañas de presupuesto, inversión, inmuebles y saneamiento. Las reglas están en `src/engine/rules/economy.ts` y las cifras en `src/data/economy.ts`:
+
+- **Medidas de saneamiento** (`toggleReform`): auditoría externa, cierre de cuentas opacas, congelación de plantilla, entradas de los Museos y campaña del Óbolo. Una por periodo, un bloque de tiempo, con efecto al activarla, al retirarla y mientras dura.
+- **Línea de crédito** (`borrow`, `repay`): tramos con intereses en el libro.
+- **Fondo de pensiones** (`fundPensions`): pago único que reduce el gasto para siempre.
+- **Historial** de los últimos doce cierres para las gráficas. Versión del guardado: 15.
