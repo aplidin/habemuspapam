@@ -254,3 +254,11 @@ Solo en el pontificado, en el cuaderno del escritorio (`src/engine/rules/constit
 ## Umbral (pantalla de entrada)
 
 Al abrir el juego se muestra `src/ui/screens/ThresholdScreen.tsx`: las puertas de los aposentos pontificios, lacradas. El botón «Romper el sello» parte el lacre, abre las hojas y da paso al archivo de partidas (`TitleScreen`). Se cruza una vez por sesión: al volver al archivo desde una partida no se repite. Con «reducir movimiento» activado se entra sin animación. Los textos están en `thresholdTexts` (`src/data/texts.ts`).
+
+## Navegación
+
+- **Botón «atrás»** (`src/ui/hooks/backStack.ts`): mientras haya algo abierto, el juego mantiene una entrada propia en el historial. Atrás cierra, por este orden, el diálogo, el mensaje de correo, la aplicación del ordenador y el sitio del despacho; con todo cerrado pregunta si se quiere salir al archivo. `useOverlay` y `Dialog` se registran solos; para otras capas, `useBackLayer(activa, alRetroceder, profundidad)`.
+- **Posición en el despacho** (`src/ui/hooks/useDeskNav.ts`): sitio y aplicación abiertos, pestaña del banco y filtro del correo. No forma parte de la partida; se guarda en `localStorage` (`habemus-papam:despacho`). El sitio abierto se recupera al recargar dentro del mismo turno; la pestaña y el filtro, siempre.
+- **Tira de sitios**: cada panel del despacho lleva una fila con los demás sitios y sus avisos. La flecha de la cabecera dice adónde vuelve («Despacho» o «Aplicaciones»).
+- **Aviso de cierre**: el diálogo de cerrar semana o trimestre lista lo que sigue pendiente (`DeskPending`) con acceso directo.
+- **Atajos de teclado**: O ordenador, C correo, H hacienda, L cartas, N cuaderno, D diario, A audiencias, T teléfono, P curia, M mapa, R oración; Intro abre el cierre del periodo desde la escena. No actúan mientras se escribe ni con un diálogo o el correo delante.

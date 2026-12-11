@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useDeskNav } from '@ui/hooks/useDeskNav';
 import { bankTexts as b, content, economyTexts as t } from '@data/index';
 import { describeLevel } from '@engine/narrative/descriptors';
 import {
@@ -256,7 +257,9 @@ const TABS = Object.keys(b.pestanas) as TabId[];
 export function EconomyModule({ state }: { state: GameState }) {
   const store = useGameStore();
   const { setBudget, choosePortfolio, sellEstate, buyEstate } = store;
-  const [tab, setTab] = useState<TabId>('resumen');
+  const kept = useDeskNav((s) => s.banco);
+  const setTab = useDeskNav((s) => s.elegirBanco);
+  const tab: TabId = TABS.find((id) => id === kept) ?? 'resumen';
   const [deal, setDeal] = useState<{ property: PropertyDef; buying: boolean } | null>(null);
   const [busy, run] = useBusy();
 

@@ -1,6 +1,9 @@
 import { BookOpen, DoorOpen } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { sceneTexts } from '@data/index';
 import { useGameStore } from '@store/gameStore';
+import { DEPTH, useBackLayer } from '@ui/hooks/backStack';
+import { Dialog } from './Dialog';
 import { Button } from './Button';
 import { GlossaryDialog } from './GlossaryDialog';
 import { RichText } from './RichText';
@@ -40,6 +43,13 @@ export function GameScreen({
   const returnToTitle = useGameStore((s) => s.returnToTitle);
   const [leaving, setLeaving] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
+  // Con todo cerrado, «atrás» no abandona la partida: pregunta antes.
+  useBackLayer(!asking, () => setAsking(true), DEPTH.juego);
+  const leave = () => {
+    setLeaving(true);
+    void returnToTitle().finally(() => setLeaving(false));
+  };
 
   return (
     <main
@@ -87,10 +97,7 @@ export function GameScreen({
             variant="fantasma"
             disabled={leaving}
             icon={<DoorOpen size={16} aria-hidden="true" />}
-            onClick={() => {
-              setLeaving(true);
-              void returnToTitle().finally(() => setLeaving(false));
-            }}
+            onClick={leave}
           >
             Guardar y volver al título
           </Button>
@@ -105,6 +112,23 @@ export function GameScreen({
       </footer>
 
       {barra}
+      <Dialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        title={sceneTexts.salir.titulo}
+        actions={
+          <>
+            <Button variant="tinta" disabled={leaving} onClick={() => setAsking(false)}>
+              {sceneTexts.salir.seguir}
+            </Button>
+            <Button disabled={leaving} onClick={leave}>
+              {sceneTexts.salir.confirmar}
+            </Button>
+          </>
+        }
+      >
+        <p>{sceneTexts.salir.texto}</p>
+      </Dialog>
       <GlossaryDialog open={glossaryOpen} onClose={() => setGlossaryOpen(false)} />
     </main>
   );

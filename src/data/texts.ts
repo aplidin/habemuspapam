@@ -1192,7 +1192,27 @@ export const mailTexts = {
 export const sceneTexts = {
   escena: 'El despacho del Papa',
   ayuda: 'Toca un objeto del despacho para trabajar en él.',
-  volver: 'Volver al escritorio',
+  volver: 'Despacho',
+  irA: 'Sitios del despacho',
+  atajos: {
+    titulo: 'Atajos de teclado',
+    cerrar: 'cerrar el periodo',
+    tecla: 'Intro',
+    correo: 'correo',
+    hacienda: 'hacienda',
+  },
+  cierre: {
+    espera: 'Antes de cerrar, en el despacho te espera:',
+    nada: 'No queda nada pendiente en el despacho.',
+    correo: 'Correo',
+    suena: 'está sonando',
+  },
+  salir: {
+    titulo: '¿Salir al archivo de partidas?',
+    texto: 'La partida se guarda tal como está y podrás retomarla cuando quieras.',
+    seguir: 'Seguir jugando',
+    confirmar: 'Guardar y salir',
+  },
   pendiente: 'pendiente',
   pendientes: '{n} pendientes',
   lugares: {

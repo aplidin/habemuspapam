@@ -134,7 +134,7 @@ export function GlossaryTerm({ id, children }: GlossaryTermProps) {
               id={popoverId}
               role="tooltip"
               className={[
-                'z-50 rounded-sm border border-oro/60 bg-piedra p-4 text-left text-papal shadow-2xl',
+                'z-[70] rounded-sm border border-oro/60 bg-piedra p-4 text-left text-papal shadow-2xl',
                 isSheet ? 'fixed inset-x-3 bottom-3' : 'fixed',
               ].join(' ')}
               style={

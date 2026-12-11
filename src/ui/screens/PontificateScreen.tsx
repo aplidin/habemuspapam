@@ -31,7 +31,7 @@ import { Dialog } from '@ui/components/Dialog';
 import { Dossier, TONE_CLASS } from '@ui/components/Dossier';
 import { GameScreen } from '@ui/components/GameScreen';
 import { Medallion } from '@ui/components/Medallion';
-import { PapalDesk } from '@ui/components/PapalDesk';
+import { DeskPending, PapalDesk } from '@ui/components/PapalDesk';
 import { DispatchModule } from './desk/DispatchModule';
 import { PhoneModule } from './desk/PhoneModule';
 import { govOf } from '@engine/rules/governance';
@@ -507,6 +507,7 @@ export function PontificateScreen() {
       <PapalDesk
         state={state}
         onLetrero={secretTap}
+        onCerrar={() => setClosing(true)}
         asunto={<MatterModule state={state} />}
         lugares={{
           cartas: { titulo: sceneTexts.titulos.asunto, pendientes: pending ? 1 : 0, contenido: <MatterModule state={state} /> },
@@ -591,6 +592,9 @@ export function PontificateScreen() {
         <p className={pending ? 'mt-3' : ''}>
           {pont.bloques > 0 ? plural(pont.bloques, deskTexts.cerrarSobran) : pontTexts.bloques.cero}
         </p>
+        <div className="mt-4">
+          <DeskPending onIr={() => setClosing(false)} />
+        </div>
       </Dialog>
     </GameScreen>
   );

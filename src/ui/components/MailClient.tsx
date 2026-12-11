@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { ChevronLeft, Lock, Mail, Newspaper, X } from 'lucide-react';
+import { ChevronLeft, Lock, Mail, Newspaper } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { content, curiaPostLabels, governanceTexts, lawTexts, leaderDossiers, mailTexts as t, metricLabels, osservatoreTexts, pontTexts, regionLabels } from '@data/index';
+import { content, curiaPostLabels, governanceTexts, lawTexts, leaderDossiers, mailTexts as t, sceneTexts, metricLabels, osservatoreTexts, pontTexts, regionLabels } from '@data/index';
 import { currentProposal, diagnosisBand, govOf, waywardCardinal } from '@engine/rules/governance';
 import { inboxOf, type MailItem } from '@engine/rules/inbox';
 import { dispatchesLeft, infoOf } from '@engine/rules/info';
@@ -10,6 +10,8 @@ import { useGameStore } from '@store/gameStore';
 import { HolySeeEmblem } from '@ui/art/HolySeeEmblem';
 import { fill } from '@ui/format';
 import { useBusy } from '@ui/hooks/useBusy';
+import { DEPTH, useBackLayer } from '@ui/hooks/backStack';
+import { useDeskNav } from '@ui/hooks/useDeskNav';
 import { useOverlay } from '@ui/hooks/useOverlay';
 import { Opened } from '@ui/screens/desk/DispatchModule';
 import { Fraternity, Meetings, Wayward } from '@ui/screens/desk/GovernanceModule';
@@ -218,11 +220,14 @@ function Badge({ item }: { item: MailItem }) {
 export function MailClient({ state, asunto, onClose }: { state: GameState; asunto?: ReactNode; onClose: () => void }) {
   const mail = useMemo(() => inboxOf(state, content), [state]);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Filter>('todos');
+  const kept = useDeskNav((s) => s.filtro);
+  const setFilter = useDeskNav((s) => s.elegirFiltro);
+  const filter: Filter = kept === 'pendientes' || kept === 'urgentes' ? kept : 'todos';
   const [answered, setAnswered] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  useOverlay(root, onClose);
+  useOverlay(root, onClose, DEPTH.app);
   const open = mail.find((m) => m.id === openId) ?? null;
+  useBackLayer(open !== null, () => setOpenId(null), DEPTH.mensaje);
   if (openId && !open) {
     setOpenId(null);
     setAnswered(true);
@@ -232,17 +237,18 @@ export function MailClient({ state, asunto, onClose }: { state: GameState; asunt
   const line = open ? lineOf(state, open) : null;
 
   return createPortal(
-    <div ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t.marca} className="fixed inset-0 z-40 flex flex-col bg-[#F4F6F8] text-tinta">
+    <div ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t.marca} className="fixed inset-0 z-50 flex flex-col bg-[#F4F6F8] text-tinta">
       <header className="flex items-center gap-3 border-b border-tinta/15 bg-white px-3 py-2">
+        <button type="button" onClick={onClose} className="-ml-1 flex min-h-[44px] shrink-0 items-center gap-1 rounded-sm px-2 font-titulo text-sm font-semibold text-[#0f6f9e] hover:bg-tinta/5">
+          <ChevronLeft size={18} aria-hidden="true" />
+          {sceneTexts.ordenador.volver}
+        </button>
+        <p className="min-w-0 flex-1 truncate text-right font-titulo text-lg tracking-wide" style={{ color: BLUE }}>
+          <span className="uppercase">{t.marca}</span>
+        </p>
         <span style={{ color: BLUE }}>
           <HolySeeEmblem className="h-10 w-10 shrink-0" />
         </span>
-        <p className="min-w-0 flex-1 truncate font-titulo text-lg tracking-wide" style={{ color: BLUE }}>
-          <span className="uppercase">{t.marca}</span>
-        </p>
-        <button type="button" onClick={onClose} aria-label={t.cerrar} className="grid h-11 w-11 place-items-center rounded-sm text-tinta/70 hover:bg-tinta/5">
-          <X size={22} aria-hidden="true" />
-        </button>
       </header>
 
       <div className="mx-auto flex w-full max-w-5xl min-h-0 flex-1 flex-col lg:flex-row">

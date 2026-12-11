@@ -1,4 +1,4 @@
-import { PapalDesk } from '@ui/components/PapalDesk';
+import { DeskPending, PapalDesk } from '@ui/components/PapalDesk';
 import { govOf } from '@engine/rules/governance';
 import { useSecretTaps } from '@ui/hooks/useSecretTaps';
 import { Sunset } from 'lucide-react';
@@ -81,6 +81,7 @@ export function DeskScreen() {
       <PapalDesk
         state={state}
         onLetrero={secretTap}
+        onCerrar={() => setClosing(true)}
         lugares={{
           cartas: { titulo: sceneTexts.titulos.dosieres, pendientes: desk.bandeja.length, contenido: <DossierModule state={state} /> },
           cuaderno: { titulo: sceneTexts.titulos.enciclica, contenido: <EncyclicalModule state={state} /> },
@@ -164,6 +165,9 @@ export function DeskScreen() {
         <p className={expiring.length > 0 ? 'mt-3' : ''}>
           {desk.bloques > 0 ? plural(desk.bloques, deskTexts.cerrarSobran) : deskTexts.bloques.cero}
         </p>
+        <div className="mt-4">
+          <DeskPending onIr={() => setClosing(false)} />
+        </div>
       </Dialog>
     </GameScreen>
   );

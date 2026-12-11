@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { DEPTH, pushLayer } from '@ui/hooks/backStack';
 
 interface DialogProps {
   open: boolean;
@@ -15,7 +16,7 @@ interface DialogProps {
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** Diálogo modal en pergamino: atrapa el foco y se cierra con Escape. */
+/** Diálogo modal en pergamino: atrapa el foco y se cierra con Escape o con «atrás». */
 export function Dialog({ open, title, onClose, children, actions, wide = false }: DialogProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -53,10 +54,12 @@ export function Dialog({ open, title, onClose, children, actions, wide = false }
     };
 
     document.addEventListener('keydown', onKey);
+    const release = pushLayer(() => onCloseRef.current(), DEPTH.dialogo);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', onKey);
+      release();
       document.body.style.overflow = overflow;
       previous?.focus();
     };
@@ -66,7 +69,7 @@ export function Dialog({ open, title, onClose, children, actions, wide = false }
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-40 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-6"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-6"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
